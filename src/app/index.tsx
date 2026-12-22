@@ -1,98 +1,148 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Link, Redirect, router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { DELAIS, DESTINATIONS, STATUTS, formaterDate } from '@/domain/libelles';
+import { orientationCourante, useEtat } from '@/domain/store';
+import type { Dossier } from '@/domain/types';
+import { Bouton } from '@/ui/bouton';
+import { Ecran } from '@/ui/ecran';
+import { Icone } from '@/ui/icone';
+import { Texte } from '@/ui/texte';
+import { Espace, Palette, Rayon } from '@/ui/theme';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+export default function Accueil() {
+  const { etat, actions } = useEtat();
+  if (!etat.patient.consentementService) return <Redirect href="/bienvenue" />;
+
+  const mesDossiers = etat.dossiers.filter((d) => d.estMoi);
+
+  const commencer = () => {
+    actions.nouveauBrouillon();
+    router.push('/demande/alerte');
+  };
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <Ecran>
+      <View style={styles.entete}>
+        <Texte variante="sousTitre" couleur={Palette.lagon}>
+          A-Salama
+        </Texte>
+        <Link href="/compte" asChild>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Mes données et consentements"
+            style={styles.boutonCompte}>
+            <Icone nom="personne" couleur={Palette.encre} />
+          </Pressable>
+        </Link>
+      </View>
+
+      <View style={styles.accroche}>
+        <Texte variante="titre">Un problème de peau vous inquiète ?</Texte>
+        <Texte variante="corps" couleur={Palette.encreDouce}>
+          Répondez à quelques questions et prenez une photo. Nous vous disons qui consulter, et dans quel
+          délai.
+        </Texte>
+        <Bouton libelle="Faire une demande" icone="photo" onPress={commencer} />
+        <View style={styles.rappel}>
+          <Icone nom="info" taille={18} couleur={Palette.encreDouce} />
+          <Texte variante="petit" couleur={Palette.encreDouce} style={{ flex: 1 }}>
+            A-Salama ne pose pas de diagnostic. Un médecin vérifie chaque orientation.
+          </Texte>
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <Texte variante="sousTitre">Vos demandes</Texte>
+        {mesDossiers.length === 0 ? (
+          <View style={styles.vide}>
+            <Texte variante="corps" couleur={Palette.encreDouce}>
+              Vos demandes apparaîtront ici, avec la réponse du médecin.
+            </Texte>
+          </View>
+        ) : (
+          <View style={{ gap: Espace.xs }}>
+            {mesDossiers.map((d) => (
+              <LigneDossier key={d.id} dossier={d} />
+            ))}
+          </View>
+        )}
+      </View>
+
+      <View style={styles.soignant}>
+        <Link href="/soignant/connexion" asChild>
+          <Pressable accessibilityRole="link" hitSlop={8}>
+            <Texte variante="compactFort" couleur={Palette.lagon}>
+              Vous êtes soignant ? Accéder à l’espace soignant
+            </Texte>
+          </Pressable>
+        </Link>
+      </View>
+    </Ecran>
   );
 }
 
-export default function HomeScreen() {
+function LigneDossier({ dossier }: { dossier: Dossier }) {
+  const o = orientationCourante(dossier);
+  const dest = DESTINATIONS[o.destination];
+  const statut = STATUTS[dossier.statut];
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <Link href={{ pathname: '/dossier/[id]', params: { id: dossier.id } }} asChild>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Demande du ${formaterDate(dossier.dateCreation)} : ${dest.court}, ${statut.libelle}`}
+        style={({ pressed }) => [styles.ligne, pressed && { opacity: 0.85 }]}>
+        <View style={[styles.pastille, { backgroundColor: dest.couleur }]} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Texte variante="corpsFort">{dest.court}</Texte>
+          <Texte variante="petit" couleur={Palette.encreDouce}>
+            {DELAIS[o.delai]} · {formaterDate(dossier.dateCreation)}
+          </Texte>
+          <Texte variante="petit" couleur={statut.couleur}>
+            {statut.libelle}
+          </Texte>
+        </View>
+        <Icone nom="suivant" couleur={Palette.encreFaible} />
+      </Pressable>
+    </Link>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
+  entete: {
     flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    paddingTop: Espace.s,
   },
-  heroSection: {
+  boutonCompte: {
+    width: 48,
+    height: 48,
+    borderRadius: Rayon.plein,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.ligne,
     alignItems: 'center',
     justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
   },
-  title: {
-    textAlign: 'center',
+  accroche: { gap: Espace.m, paddingTop: Espace.xl, paddingBottom: Espace.l },
+  rappel: { flexDirection: 'row', gap: Espace.xs, alignItems: 'flex-start' },
+  section: { gap: Espace.s, paddingTop: Espace.l, borderTopWidth: 1, borderTopColor: Palette.ligne },
+  vide: {
+    padding: Espace.m,
+    borderRadius: Rayon.moyen,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: Palette.ligne,
   },
-  code: {
-    textTransform: 'uppercase',
+  ligne: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Espace.s,
+    padding: Espace.m,
+    backgroundColor: Palette.surface,
+    borderRadius: Rayon.moyen,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  pastille: { width: 6, alignSelf: 'stretch', borderRadius: 3 },
+  soignant: { paddingTop: Espace.xxl, alignItems: 'center' },
 });

@@ -10,6 +10,9 @@ import type {
   ZoneCorps,
 } from './types';
 
+/** Nombre d'étapes du parcours de demande (barre de progression). */
+export const ETAPES_DEMANDE = 5;
+
 /** Présentation de chaque destination : la couleur porte le sens, partout dans l'application. */
 export const DESTINATIONS: Record<
   Destination,
