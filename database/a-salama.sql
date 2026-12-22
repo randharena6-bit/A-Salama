@@ -89,7 +89,8 @@ CREATE TABLE patient (
     date_naissance  date NOT NULL,
     telephone       text,
     langue          text NOT NULL DEFAULT 'fr',  -- code BCP 47
-    phototype       phototype
+    phototype       phototype,
+    jeton_push      text                         -- jeton Expo pour les notifications
 );
 
 CREATE TABLE soignant (
@@ -581,8 +582,8 @@ GROUP BY d.phototype;
 INSERT INTO role (code, libelle, permissions) VALUES
     ('PATIENT',        'Patient',        '{dossier:creer,dossier:lire_les_siens,message:envoyer,rendez_vous:demander,droits:demander}'),
     ('SOIGNANT',       'Soignant',       '{dossier:lire_assignes,dossier:relire,message:envoyer}'),
-    ('MEDECIN',        'Médecin',        '{dossier:lire_assignes,dossier:confirmer,dossier:corriger,message:envoyer,rendez_vous:traiter}'),
-    ('ADMINISTRATEUR', 'Administrateur', '{compte:gerer,role:gerer,annuaire:gerer,qualite:consulter,droits:traiter}');
+    ('MEDECIN',        'Médecin',        '{dossier:lire_assignes,dossier:relire,dossier:confirmer,dossier:corriger,message:envoyer,rendez_vous:traiter}'),
+    ('ADMINISTRATEUR', 'Administrateur', '{compte:gerer,role:gerer,annuaire:gerer,qualite:consulter,droits:traiter,regles:gerer,journal:consulter}');
 
 -- Questions d'alerte (src/domain/alertes.ts)
 INSERT INTO question_alerte (code, ordre, libelle, aide) VALUES
