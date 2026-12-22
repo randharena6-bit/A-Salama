@@ -1,0 +1,61 @@
+@startuml 08-etats-dossier
+title A-Salama : diagramme d'états du dossier
+skinparam shadowing false
+hide empty description
+
+[*] --> Brouillon : consentement donné\n[âge >= 18 ans]
+
+Brouillon --> Questionnaire : commencer
+Questionnaire --> OrienteUrgences : signe grave déclaré
+Questionnaire --> Photo : aucun signe grave
+
+state Photo {
+  [*] --> Capture
+  Capture --> Controle : photo prise
+  Controle --> Capture : inexploitable / conseil de reprise
+  Controle --> [*] : exploitable
+}
+
+Photo --> EnAttenteEnvoi : métadonnées supprimées
+
+EnAttenteEnvoi --> EnCours : réseau disponible
+
+state "Envoi" as Envoi {
+  state EnCours
+  state Interrompu
+  EnCours --> Interrompu : coupure réseau
+  Interrompu --> EnCours : retour du réseau / reprendre
+}
+
+EnCours --> EnAnalyse : envoi terminé\n[empreinte vérifiée]
+
+EnAnalyse --> OrienteUrgences : urgence suspectée par l'IA
+EnAnalyse --> EnRelecture : IA incertaine\nou photo inexploitable
+EnAnalyse --> Oriente : résultat fiable
+
+EnRelecture --> Oriente : soignant décide
+
+state OrienteUrgences : consigne immédiate affichée
+state Oriente : destination, délai et raison\nenvoyés au patient
+
+OrienteUrgences --> EnValidation : dossier transmis
+Oriente --> EnValidation : dossier transmis au médecin
+
+EnValidation --> Confirme : médecin confirme
+EnValidation --> Corrige : médecin corrige [motif saisi]
+state Corrige : entrée / nouvelle orientation\nnotifiée au patient
+
+Confirme --> Clos : prise en charge terminée
+Corrige --> Clos : prise en charge terminée
+
+Clos --> Supprime : demande de suppression du patient
+Brouillon --> Supprime : abandon
+Supprime --> [*]
+Clos --> [*]
+
+note right of EnValidation
+  Pendant le pilote supervisé, un soignant
+  relit chaque orientation avant son envoi,
+  sauf la consigne d'urgence, affichée aussitôt.
+end note
+@enduml

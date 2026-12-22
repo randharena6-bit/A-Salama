@@ -1,0 +1,72 @@
+@startuml 05-sequence-orientation
+title A-Salama : séquence de bout en bout, de la question d'alerte à l'orientation
+skinparam shadowing false
+autonumber
+
+actor Patient
+box "Téléphone" #F5F8FC
+  participant "Application\nmobile" as App
+  participant "MoteurRegles" as Regles
+  participant "ControlePhoto\nLeger" as Controle
+  participant "FileEnvoi\nHorsLigne" as File
+end box
+box "Serveur" #F7F7F2
+  participant "API\n(FastAPI)" as API
+  participant "ServiceDossiers" as Dossiers
+  database "Stockage\nimages chiffré" as Images
+  participant "AnalyseurImage\nPeau" as IA
+  participant "MoteurOrientation" as Orient
+  participant "JournalAudit" as Journal
+  database "PostgreSQL" as DB
+end box
+
+Patient -> App : ouvrir, consentir, indiquer l'âge
+App -> App : vérifier âge >= 18 ans
+Patient -> App : répondre aux questions d'alerte
+App -> Regles : evaluer(reponses)
+Regles --> App : ResultatRegles
+
+alt signe grave
+  App --> Patient : « Allez aux urgences immédiatement »
+  App -> File : mettreEnFile(dossier sans photo)
+  note right of App : la consigne s'affiche\nsans attendre le réseau
+else aucun signe grave
+  loop jusqu'à une photo exploitable
+    Patient -> App : prendre la photo
+    App -> Controle : controler(image)
+    Controle --> App : ControleQualite
+    opt photo inexploitable
+      App --> Patient : conseil (distance, lumière, netteté)
+    end
+  end
+  App -> App : supprimer GPS et métadonnées
+  App -> File : mettreEnFile(dossier, photo)
+  File -> API : POST /dossiers (réponses, contrôle)
+  API -> Dossiers : creer(patient)
+  Dossiers -> DB : insérer dossier
+  File -> API : PUT /photos/{id} (envoi reprenable)
+  API -> Images : stocker(photo chiffrée, sans identité)
+  File -> API : POST /dossiers/{id}/soumettre
+  API -> Dossiers : soumettre(dossier)
+  Dossiers -> IA : analyser(photos, reponses)
+  IA -> Images : lire(photo)
+  IA --> Dossiers : AnalyseIA (scores, incertitude)
+  Dossiers -> Orient : orienter(resultatRegles, controle, analyse)
+  Orient -> Orient : niveau = plusPrudent(règles, IA)
+
+  alt urgence suspectée par l'IA
+    Orient --> Dossiers : Orientation(URGENCES, IMMÉDIAT)
+  else incertitude > seuil ou photo inexploitable
+    Orient --> Dossiers : Orientation(RELECTURE_SOIGNANT)
+  else résultat fiable
+    Orient --> Dossiers : Orientation(DERMATOLOGUE ou GENERALISTE, délai, raison)
+  end
+
+  Dossiers -> DB : enregistrer orientation et statut
+  Dossiers -> Journal : tracer(MODIFICATION)
+  Dossiers --> API : Orientation
+  API --> File : 200 Orientation
+  File --> App : Orientation
+  App --> Patient : qui consulter, sous quel délai, pourquoi\n+ consulter plus tôt si l'état s'aggrave
+end
+@enduml

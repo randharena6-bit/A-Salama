@@ -1,0 +1,60 @@
+@startuml 10-deploiement
+title A-Salama : diagramme de déploiement
+skinparam shadowing false
+
+node "Téléphone Android du patient" as Phone {
+  artifact "A-Salama.apk\n(React Native / Expo)" as Apk
+  artifact "regles-alerte.json\n(version validée)" as RulesFile
+  artifact "modele-qualite-photo\n(version allégée)" as MobileModel
+  database "Stockage local chiffré" as PhoneDB
+}
+
+node "Poste du médecin" as Workstation {
+  node "Navigateur web" {
+    artifact "espace-medecin\n(React)" as WebApp
+  }
+}
+
+cloud "Internet (HTTPS / TLS)" as Net
+
+node "Hébergement sécurisé" as Host {
+  node "Proxy inverse\n(terminaison TLS)" as Proxy
+  node "Serveur d'application" as AppServer {
+    artifact "api (FastAPI)" as ApiArt
+    artifact "regles-alerte.json" as RulesServer
+  }
+  node "Serveur IA (GPU)" as AIServer {
+    artifact "analyseur-peau\n(PyTorch)" as AIModel
+  }
+  database "PostgreSQL\n(chiffré au repos)" as PGNode
+  database "Stockage d'objets chiffré\n(images sans identité)" as ObjStore
+  node "Service de\nnotifications" as NotifNode
+}
+
+Apk ..> RulesFile : charge
+Apk ..> MobileModel : exécute
+Apk ..> PhoneDB : file d'envoi
+
+Phone -- Net : HTTPS
+Workstation -- Net : HTTPS
+Net -- Proxy : HTTPS
+Proxy -- AppServer : HTTP interne
+AppServer -- AIServer : gRPC / HTTP interne
+AppServer -- PGNode : TCP 5432 (TLS)
+AppServer -- ObjStore : API objets (TLS)
+AIServer -- ObjStore : lecture seule
+AppServer -- NotifNode
+NotifNode ..> Phone : notification push
+
+note right of Phone
+  Le cahier des charges proposait Flutter.
+  Le projet est démarré en React Native (Expo).
+  Android en premier.
+end note
+
+note bottom of ObjStore
+  Images chiffrées, rangées sous un identifiant
+  sans lien direct avec l'identité du patient.
+  La correspondance reste dans PostgreSQL.
+end note
+@enduml

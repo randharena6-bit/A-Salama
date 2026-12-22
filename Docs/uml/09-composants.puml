@@ -1,0 +1,92 @@
+@startuml 09-composants
+title A-Salama : diagramme de composants
+skinparam shadowing false
+skinparam componentStyle uml2
+
+package "Application patient (React Native / Expo)" {
+  [Écrans patient\n(consentement, questions,\nphoto, orientation)] as UIPatient
+  [MoteurRegles\n(règles d'alerte locales)] as RegLocal
+  [ControlePhotoLeger\n(modèle mobile)] as CtrlPhoto
+  [FileEnvoiHorsLigne] as FileEnvoi
+  [Stockage local chiffré] as StoLocal
+}
+
+package "Espace médecin (React, web)" {
+  [Liste triée par urgence] as UIListe
+  [Revue d'un dossier\n(confirmer / corriger)] as UIRevue
+  [Messagerie] as UIMsg
+  [Administration\n(comptes, annuaire, qualité)] as UIAdmin
+}
+
+package "Serveur (FastAPI)" {
+  [API REST] as API
+  [Authentification\n(double authentification)] as Auth
+  [ServiceDossiers] as SDossiers
+  [MoteurRegles\n(même jeu de règles)] as RegServeur
+  [MoteurOrientation] as Orient
+  [Téléversement reprenable] as Upload
+  [JournalAudit] as Journal
+  [Annuaire des médecins] as Annuaire
+  [Qualité du tri] as Qualite
+  [Notifications] as Notif
+  [Droits des patients\n(accès, suppression)] as Droits
+}
+
+package "Service IA (PyTorch)" {
+  [AnalyseurImagePeau] as Analyseur
+  [Registre des modèles] as Registre
+}
+
+database "PostgreSQL\n(identités, dossiers,\nrévisions, journal)" as PG
+database "Stockage d'images chiffré\n(sans identité)" as S3
+
+() "HTTPS /api" as IAPI
+() "IAnalyseurImage" as IAnalyse
+() "IMoteurOrientation" as IOrient
+
+' Application patient
+UIPatient --> RegLocal
+UIPatient --> CtrlPhoto
+UIPatient --> FileEnvoi
+FileEnvoi --> StoLocal
+FileEnvoi --> IAPI
+
+' Espace médecin
+UIListe --> IAPI
+UIRevue --> IAPI
+UIMsg --> IAPI
+UIAdmin --> IAPI
+
+' Serveur
+IAPI - API
+API --> Auth
+API --> SDossiers
+API --> Upload
+API --> Annuaire
+API --> Qualite
+API --> Droits
+SDossiers --> RegServeur
+SDossiers --> IOrient
+IOrient - Orient
+SDossiers --> IAnalyse
+IAnalyse - Analyseur
+Orient --> Annuaire
+SDossiers --> Journal
+SDossiers --> Notif
+Upload --> S3
+Analyseur --> S3
+Analyseur --> Registre
+SDossiers --> PG
+Journal --> PG
+Annuaire --> PG
+Qualite --> PG
+Droits --> PG
+Droits --> S3
+Auth --> PG
+
+note bottom of RegServeur
+  Le serveur réévalue les réponses
+  avec le même jeu de règles versionné
+  que le téléphone.
+end note
+@enduml

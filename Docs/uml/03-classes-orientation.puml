@@ -1,0 +1,123 @@
+@startuml 03-classes-orientation
+title A-Salama : classes des quatre composants d'orientation
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "Sur le téléphone (fonctionne sans réseau)" {
+  interface IMoteurRegles {
+    + evaluer(reponses : List<ReponseAlerte>) : ResultatRegles
+  }
+  class MoteurRegles {
+    - regles : List<RegleAlerte>
+    - versionJeuRegles : String
+    + evaluer(reponses) : ResultatRegles
+  }
+
+  interface IControlePhoto {
+    + controler(image : Image) : ControleQualite
+  }
+  class ControlePhotoLeger {
+    - modele : ModeleMobile
+    - seuilNettete : Float
+    - seuilLuminosite : Float
+    - seuilCadrage : Float
+    + controler(image) : ControleQualite
+    + conseil(controle : ControleQualite) : String
+  }
+
+  class FileEnvoiHorsLigne {
+    - elements : Queue<Televersement>
+    + mettreEnFile(photo : Photo) : void
+    + reprendreTout() : void
+  }
+}
+
+package "Sur le serveur" {
+  interface IAnalyseurImage {
+    + analyser(photos : List<Photo>, reponses : List<ReponseAlerte>) : AnalyseIA
+  }
+  class AnalyseurImagePeau {
+    - modele : ModelePyTorch
+    - versionModele : String
+    + analyser(photos, reponses) : AnalyseIA
+  }
+
+  interface IMoteurOrientation {
+    + orienter(regles : ResultatRegles, controle : ControleQualite, analyse : AnalyseIA) : Orientation
+  }
+  class MoteurOrientation {
+    - seuilIncertitude : Float
+    - annuaire : AnnuaireMedecins
+    + orienter(regles, controle, analyse) : Orientation
+    - plusPrudent(a : NiveauUrgence, b : NiveauUrgence) : NiveauUrgence
+    - appliquerRepli(o : Orientation) : Orientation
+  }
+
+  class ServiceDossiers {
+    + creer(patient : Patient) : Dossier
+    + soumettre(dossier : Dossier) : Orientation
+    + listerParUrgence(medecin : Medecin) : List<Dossier>
+    + reviser(dossier, soignant, decision, motif) : Revue
+  }
+
+  class JournalAudit {
+    + tracer(utilisateur, dossier, action : ActionJournal) : void
+  }
+}
+
+class ResultatRegles <<value object>> {
+  - signeGrave : Boolean
+  - niveau : NiveauUrgence
+  - regleDeclenchee : RegleAlerte [0..1]
+}
+
+class RegleAlerte
+class ControleQualite
+class AnalyseIA
+class Orientation
+class AnnuaireMedecins
+class Dossier
+class Revue
+
+' Réalisations
+IMoteurRegles <|.. MoteurRegles
+IControlePhoto <|.. ControlePhotoLeger
+IAnalyseurImage <|.. AnalyseurImagePeau
+IMoteurOrientation <|.. MoteurOrientation
+
+' Composition et agrégation
+MoteurRegles "1" o-- "*" RegleAlerte : applique >
+MoteurOrientation "1" o-- "1" AnnuaireMedecins : consulte >
+
+' Dépendances (produit / utilise)
+MoteurRegles ..> ResultatRegles : <<create>>
+ControlePhotoLeger ..> ControleQualite : <<create>>
+AnalyseurImagePeau ..> AnalyseIA : <<create>>
+MoteurOrientation ..> Orientation : <<create>>
+MoteurOrientation ..> ResultatRegles : <<use>>
+MoteurOrientation ..> ControleQualite : <<use>>
+MoteurOrientation ..> AnalyseIA : <<use>>
+
+' Le service de dossiers orchestre les composants serveur
+ServiceDossiers --> IAnalyseurImage
+ServiceDossiers --> IMoteurOrientation
+ServiceDossiers --> JournalAudit
+ServiceDossiers ..> Dossier : <<use>>
+ServiceDossiers ..> Revue : <<create>>
+
+note bottom of MoteurOrientation
+  Règle de combinaison :
+  niveau final = max(niveau des règles, niveau de l'IA).
+  L'IA peut relever le niveau, jamais l'abaisser.
+  Photo inexploitable ou incertitude > seuil
+  -> destination RELECTURE_SOIGNANT.
+  Aucun dermatologue accessible
+  -> TELEEXPERTISE ou GENERALISTE.
+end note
+
+note top of MoteurRegles
+  Règles fixes écrites par des médecins,
+  sans IA, validées par le comité médical.
+end note
+@enduml

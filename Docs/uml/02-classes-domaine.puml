@@ -1,0 +1,342 @@
+@startuml 02-classes-domaine
+title A-Salama : diagramme de classes du domaine
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "Acteurs et comptes" {
+  abstract class Utilisateur {
+    - id : UUID
+    - email : String
+    - motDePasseHash : String
+    - doubleAuthActive : Boolean
+    - actif : Boolean
+    - dateCreation : DateTime
+    + seConnecter(email, motDePasse, codeOTP) : Session
+    + desactiver() : void
+  }
+
+  class Patient {
+    - dateNaissance : Date
+    - telephone : String
+    - langue : String
+    + estMajeur() : Boolean
+    + aConsenti(type : TypeConsentement) : Boolean
+  }
+
+  abstract class Soignant {
+    - nom : String
+    - prenom : String
+    - profession : String
+    - numeroOrdre : String
+  }
+
+  class Medecin {
+    - specialite : Specialite
+    - accepteTeleexpertise : Boolean
+  }
+
+  class Administrateur {
+  }
+
+  class Role {
+    - code : String
+    - permissions : Set<String>
+  }
+
+  class Etablissement {
+    - nom : String
+    - adresse : String
+    - pays : String
+  }
+
+  class AnnuaireMedecins {
+    + rechercher(specialite, pays) : List<Medecin>
+    + dermatologueDisponible(pays) : Boolean
+  }
+}
+
+package "Consentement et données personnelles" {
+  class Consentement {
+    - type : TypeConsentement
+    - accorde : Boolean
+    - versionTexte : String
+    - dateDecision : DateTime
+    + retirer() : void
+  }
+
+  class DemandeDroits {
+    - type : TypeDemandeDroits
+    - statut : StatutDemande
+    - dateDemande : DateTime
+    - dateTraitement : DateTime
+  }
+}
+
+package "Dossier de tri" {
+  class Dossier {
+    - id : UUID
+    - dateCreation : DateTime
+    - zoneCorps : String
+    - statut : StatutDossier
+    - niveauUrgence : NiveauUrgence
+    + ajouterPhoto(photo : Photo) : void
+    + orientationCourante() : Orientation
+    + soumettre() : void
+  }
+
+  class QuestionAlerte {
+    - code : String
+    - libelle : String
+    - ordre : Integer
+    - signeGrave : Boolean
+  }
+
+  class ReponseAlerte {
+    - valeur : Boolean
+    - dateReponse : DateTime
+  }
+
+  class Photo {
+    - id : UUID
+    - cleStockage : String
+    - empreinteSHA256 : String
+    - dateCapture : DateTime
+    - metadonneesSupprimees : Boolean
+    + supprimerMetadonnees() : void
+  }
+
+  class ControleQualite {
+    - nettete : Float
+    - luminosite : Float
+    - cadrage : Float
+    - exploitable : Boolean
+    - versionModele : String
+  }
+
+  class Televersement {
+    - tailleTotale : Long
+    - octetsEnvoyes : Long
+    - tentatives : Integer
+    - statut : StatutTeleversement
+    + reprendre() : void
+  }
+
+  class AnalyseIA {
+    - versionModele : String
+    - dateAnalyse : DateTime
+    - incertitude : Float
+    - urgenceSuspectee : Boolean
+    + estFiable(seuil : Float) : Boolean
+  }
+
+  class ScoreCategorie {
+    - categorie : String
+    - probabilite : Float
+  }
+
+  class Orientation {
+    - destination : Destination
+    - delai : DelaiConseille
+    - raison : String
+    - source : SourceOrientation
+    - dateEmission : DateTime
+    - rappelAggravation : Boolean = true
+  }
+
+  class Revue {
+    - type : TypeRevue
+    - decision : DecisionRevue
+    - motif : String
+    - dateRevue : DateTime
+  }
+
+  class Message {
+    - contenu : String
+    - dateEnvoi : DateTime
+    - lu : Boolean
+  }
+
+  class DemandeRendezVous {
+    - type : TypeRendezVous
+    - creneauSouhaite : DateTime
+    - statut : StatutDemande
+  }
+}
+
+package "Règles et qualité" {
+  class RegleAlerte {
+    - code : String
+    - situation : String
+    - destination : Destination
+    - delai : DelaiConseille
+    - version : String
+    - valideeParComite : Boolean
+    + sApplique(reponses : List<ReponseAlerte>) : Boolean
+  }
+
+  class EntreeJournal {
+    - action : ActionJournal
+    - horodatage : DateTime
+    - adresseIP : String
+    - detail : String
+  }
+
+  class RapportQualite {
+    - periodeDebut : Date
+    - periodeFin : Date
+    - tauxUrgencesReperees : Float
+    - tauxAccordDermatologues : Float
+    - ecartCouleursPeau : Float
+    - tauxPhotosExploitables : Float
+    - tauxFaussesAlertes : Float
+  }
+}
+
+package "Énumérations" {
+  enum Specialite {
+    GENERALISTE
+    DERMATOLOGUE
+  }
+  enum NiveauUrgence {
+    NON_EVALUE
+    FAIBLE
+    PROGRAMME
+    RAPIDE
+    IMMEDIAT
+  }
+  enum Destination {
+    URGENCES
+    DERMATOLOGUE
+    GENERALISTE
+    TELEEXPERTISE
+    RELECTURE_SOIGNANT
+  }
+  enum DelaiConseille {
+    IMMEDIAT
+    RAPIDE
+    RENDEZ_VOUS_PROGRAMME
+    QUELQUES_JOURS
+    A_FIXER_PAR_EQUIPE
+  }
+  enum SourceOrientation {
+    REGLE_ALERTE
+    MOTEUR_ORIENTATION
+    SOIGNANT
+  }
+  enum StatutDossier {
+    BROUILLON
+    QUESTIONNAIRE
+    PHOTO
+    EN_ATTENTE_ENVOI
+    EN_ANALYSE
+    EN_RELECTURE
+    ORIENTE
+    CONFIRME
+    CORRIGE
+    CLOS
+  }
+  enum TypeConsentement {
+    UTILISATION_SERVICE
+    REUTILISATION_ENTRAINEMENT
+  }
+  enum TypeDemandeDroits {
+    ACCES
+    SUPPRESSION
+  }
+  enum TypeRevue {
+    RELECTURE_INCERTITUDE
+    VALIDATION_PILOTE
+    CONFIRMATION_MEDECIN
+  }
+  enum DecisionRevue {
+    CONFIRMEE
+    CORRIGEE
+  }
+  enum StatutTeleversement {
+    EN_FILE
+    EN_COURS
+    INTERROMPU
+    TERMINE
+  }
+  enum TypeRendezVous {
+    TELECONSULTATION
+    PRESENTIEL
+  }
+  enum StatutDemande {
+    OUVERTE
+    EN_COURS
+    TRAITEE
+    REFUSEE
+  }
+  enum ActionJournal {
+    CONSULTATION
+    MODIFICATION
+    EXPORT
+    SUPPRESSION
+  }
+}
+
+' ---------- Héritage ----------
+Utilisateur <|-- Patient
+Utilisateur <|-- Soignant
+Utilisateur <|-- Administrateur
+Soignant <|-- Medecin
+
+' ---------- Comptes ----------
+Utilisateur "*" -- "1..*" Role : possède >
+Etablissement "1" o-- "*" Soignant : emploie >
+AnnuaireMedecins "1" o-- "*" Medecin : référence >
+Administrateur "1..*" -- "1" AnnuaireMedecins : gère >
+
+' ---------- Patient ----------
+Patient "1" *-- "1..*" Consentement : donne >
+Patient "1" *-- "*" DemandeDroits : formule >
+Patient "1" -- "*" Dossier : ouvre >
+
+' ---------- Dossier ----------
+Dossier "1" *-- "*" ReponseAlerte : contient >
+ReponseAlerte "*" --> "1" QuestionAlerte : répond à >
+Dossier "1" *-- "0..*" Photo : contient >
+Photo "1" *-- "1" ControleQualite : évaluée par >
+Photo "1" *-- "0..1" Televersement : envoyée par >
+Dossier "1" *-- "0..1" AnalyseIA : analysé par >
+AnalyseIA "*" --> "1..*" Photo : porte sur >
+AnalyseIA "1" *-- "1..*" ScoreCategorie : estime >
+Dossier "1" *-- "1..*" Orientation : historique >
+Orientation "*" --> "0..1" RegleAlerte : déclenchée par >
+Orientation "*" --> "0..1" Medecin : adressée à >
+Dossier "1" *-- "*" Revue : fait l'objet de >
+Revue "*" --> "1" Soignant : réalisée par >
+Revue "*" --> "1" Orientation : porte sur >
+Revue "0..1" --> "0..1" Orientation : produit (si correction) >
+Dossier "1" *-- "*" Message : fil de discussion >
+Message "*" --> "1" Utilisateur : auteur >
+Dossier "1" *-- "0..*" DemandeRendezVous : génère >
+DemandeRendezVous "*" --> "0..1" Medecin : attribuée à >
+
+' ---------- Règles, journal et qualité ----------
+QuestionAlerte "1..*" -- "*" RegleAlerte : évaluée par >
+EntreeJournal "*" --> "1" Utilisateur : acteur >
+EntreeJournal "*" --> "1" Dossier : concerne >
+RapportQualite "*" ..> Revue : calculé à partir de >
+Administrateur "1" -- "*" RapportQualite : consulte >
+
+note right of Photo
+  Le fichier image est stocké chiffré,
+  séparé de l'identité du patient.
+  Le GPS et les autres métadonnées
+  sont supprimés avant l'envoi.
+end note
+
+note bottom of Revue
+  Chaque correction (décision CORRIGEE)
+  porte un motif obligatoire et sert
+  à mesurer la qualité du tri.
+end note
+
+note bottom of EntreeJournal
+  Une entrée par consultation
+  et par modification d'un dossier.
+end note
+@enduml

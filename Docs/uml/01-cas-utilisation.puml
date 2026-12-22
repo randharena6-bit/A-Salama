@@ -1,0 +1,102 @@
+@startuml 01-cas-utilisation
+title A-Salama : diagramme de cas d'utilisation (version 1)
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor<<souhaitable>> #F4F4F4
+  BorderColor<<souhaitable>> #888888
+}
+
+actor "Patient\n(adulte, 18 ans et plus)" as Patient
+actor "Soignant" as Soignant
+actor "Médecin" as Medecin
+actor "Généraliste" as Generaliste
+actor "Dermatologue" as Dermatologue
+actor "Administrateur" as Admin
+actor "Service d'analyse IA\n<<système>>" as IA
+
+Medecin -|> Soignant
+Generaliste -|> Medecin
+Dermatologue -|> Medecin
+
+rectangle "Application patient (mobile)" {
+  usecase "Donner son consentement" as UC_Consent
+  usecase "Vérifier son âge" as UC_Age
+  usecase "Consentir à la réutilisation\ndes photos pour l'entraînement" as UC_ConsentTrain
+  usecase "Répondre aux questions d'alerte" as UC_Alerte
+  usecase "Être orienté vers les urgences\n(consigne immédiate)" as UC_Urgence
+  usecase "Prendre une photo guidée\n(distance, lumière, netteté)" as UC_Photo
+  usecase "Contrôler la qualité de la photo\n(sur le téléphone)" as UC_Qualite
+  usecase "Envoyer le dossier" as UC_Envoi
+  usecase "Reprendre l'envoi\naprès une coupure de réseau" as UC_Reprise
+  usecase "Recevoir l'orientation,\nle délai et la raison" as UC_Orientation
+  usecase "Demander une téléconsultation\nou un rendez-vous" <<souhaitable>> as UC_RDV
+  usecase "Demander l'accès à ses données\nou leur suppression" as UC_Droits
+}
+
+rectangle "Serveur" {
+  usecase "Analyser l'image\net les réponses" as UC_Analyse
+  usecase "Calculer l'orientation\n(niveau le plus prudent)" as UC_Calcul
+}
+
+rectangle "Espace médecin (web)" {
+  usecase "S'authentifier\n(double authentification)" as UC_Auth
+  usecase "Voir les dossiers\ntriés par urgence" as UC_Liste
+  usecase "Relire un dossier\nincertain ou inexploitable" as UC_Relire
+  usecase "Confirmer ou corriger\nl'orientation" as UC_Valider
+  usecase "Saisir le motif\nde la correction" as UC_Motif
+  usecase "Répondre au patient\npar message" <<souhaitable>> as UC_Message
+  usecase "Gérer les comptes et les droits" as UC_Comptes
+  usecase "Gérer l'annuaire des médecins" as UC_Annuaire
+  usecase "Suivre la qualité\ndes orientations" <<souhaitable>> as UC_QualiteTri
+}
+
+' --- Patient ---
+Patient --> UC_Consent
+Patient --> UC_Alerte
+Patient --> UC_Photo
+Patient --> UC_Envoi
+Patient --> UC_Orientation
+Patient --> UC_RDV
+Patient --> UC_Droits
+
+UC_Consent ..> UC_Age : <<include>>
+UC_ConsentTrain ..> UC_Consent : <<extend>>
+UC_Urgence ..> UC_Alerte : <<extend>>\n[signe grave déclaré]
+UC_Photo ..> UC_Qualite : <<include>>
+UC_Reprise ..> UC_Envoi : <<extend>>\n[réseau coupé]
+UC_Envoi ..> UC_Analyse : <<include>>
+UC_Orientation ..> UC_Calcul : <<include>>
+UC_Urgence ..> UC_Calcul : <<extend>>\n[urgence suspectée par l'IA]
+
+' --- Système IA ---
+UC_Analyse --> IA
+
+' --- Soignants ---
+Soignant --> UC_Auth
+Soignant --> UC_Relire
+Medecin --> UC_Liste
+Medecin --> UC_Valider
+Medecin --> UC_Message
+
+UC_Liste ..> UC_Auth : <<include>>
+UC_Relire ..> UC_Auth : <<include>>
+UC_Valider ..> UC_Auth : <<include>>
+UC_Valider ..> UC_Motif : <<include>>\n[si correction]
+
+' --- Administrateur ---
+Admin --> UC_Auth
+Admin --> UC_Comptes
+Admin --> UC_Annuaire
+Admin --> UC_QualiteTri
+UC_Comptes ..> UC_Auth : <<include>>
+UC_Annuaire ..> UC_Auth : <<include>>
+UC_QualiteTri ..> UC_Auth : <<include>>
+
+note bottom of UC_Calcul
+  Les signes d'alerte priment toujours sur l'IA :
+  elle peut augmenter le niveau d'urgence,
+  jamais le réduire.
+end note
+@enduml

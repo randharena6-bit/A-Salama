@@ -1,0 +1,46 @@
+@startuml 06-sequence-reprise-envoi
+title A-Salama : séquence de reprise de l'envoi après une coupure de réseau
+skinparam shadowing false
+autonumber
+
+actor Patient
+participant "Application\nmobile" as App
+participant "FileEnvoi\nHorsLigne" as File
+database "Stockage local\nchiffré" as Local
+participant "API\n(FastAPI)" as API
+database "Stockage\nimages chiffré" as Images
+
+Patient -> App : valider l'envoi
+App -> File : mettreEnFile(photo)
+File -> Local : enregistrer(photo, état EN_FILE)
+File -> API : POST /televersements (taille, empreinte)
+API --> File : 201 {idTeleversement, octetsRecus = 0}
+
+loop par morceau
+  File -> API : PATCH /televersements/{id} (morceau n)
+  API -> Images : ajouter(morceau)
+  API --> File : 204 {octetsRecus}
+  File -> Local : enregistrer(octetsEnvoyes)
+end
+
+== Coupure de réseau ==
+File -> API : PATCH /televersements/{id} (morceau suivant)
+File <-x API : échec réseau
+File -> Local : statut = INTERROMPU, tentatives + 1
+App --> Patient : « Envoi en pause, il reprendra seul »
+
+== Retour du réseau ==
+App -> File : reprendreTout()
+File -> API : HEAD /televersements/{id}
+API --> File : {octetsRecus}
+loop jusqu'à la fin du fichier
+  File -> API : PATCH /televersements/{id} (à partir de octetsRecus)
+  API -> Images : ajouter(morceau)
+  API --> File : 204 {octetsRecus}
+end
+API -> API : vérifier l'empreinte SHA-256
+API --> File : 200 TERMINE
+File -> Local : supprimer la copie locale
+File --> App : envoi terminé
+App --> Patient : « Dossier envoyé »
+@enduml

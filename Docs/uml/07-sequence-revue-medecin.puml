@@ -1,0 +1,64 @@
+@startuml 07-sequence-revue-medecin
+title A-Salama : séquence de revue d'un dossier par le médecin
+skinparam shadowing false
+autonumber
+
+actor "Médecin" as Medecin
+participant "Espace médecin\n(React)" as Web
+participant "API\n(FastAPI)" as API
+participant "Authentification" as Auth
+participant "ServiceDossiers" as Dossiers
+participant "JournalAudit" as Journal
+database "PostgreSQL" as DB
+database "Stockage\nimages chiffré" as Images
+participant "Notifications" as Notif
+actor Patient
+
+Medecin -> Web : e-mail et mot de passe
+Web -> API : POST /auth/connexion
+API -> Auth : verifierIdentifiants()
+Auth --> API : second facteur requis
+Web -> Medecin : demander le code
+Medecin -> Web : code à usage unique
+Web -> API : POST /auth/otp
+API -> Auth : verifierOTP()
+Auth --> API : session (droits limités aux dossiers concernés)
+API --> Web : jeton de session
+
+Web -> API : GET /dossiers?tri=urgence
+API -> Dossiers : listerParUrgence(medecin)
+Dossiers -> DB : dossiers attribués, triés par niveau d'urgence
+Dossiers --> API : liste
+API --> Web : liste triée
+
+Medecin -> Web : ouvrir un dossier
+Web -> API : GET /dossiers/{id}
+API -> Journal : tracer(medecin, dossier, CONSULTATION)
+API -> DB : lire réponses, analyse, orientation
+API -> Images : URL signée de courte durée
+API --> Web : dossier complet
+
+alt orientation correcte
+  Medecin -> Web : Confirmer
+  Web -> API : POST /dossiers/{id}/revues {CONFIRMEE}
+  API -> Dossiers : reviser(dossier, medecin, CONFIRMEE)
+  Dossiers -> DB : Revue + statut CONFIRME
+else orientation à corriger
+  Medecin -> Web : Corriger (destination, délai, motif)
+  Web -> API : POST /dossiers/{id}/revues {CORRIGEE, motif}
+  API -> API : refuser si le motif est vide
+  API -> Dossiers : reviser(dossier, medecin, CORRIGEE, motif)
+  Dossiers -> DB : Revue + nouvelle Orientation(source = SOIGNANT)\n+ statut CORRIGE
+  Dossiers -> Notif : prévenir le patient
+  Notif --> Patient : nouvelle orientation, délai et raison
+end
+Dossiers -> Journal : tracer(medecin, dossier, MODIFICATION)
+
+opt réponse au patient (souhaitable)
+  Medecin -> Web : écrire un message
+  Web -> API : POST /dossiers/{id}/messages
+  API -> DB : enregistrer Message
+  API -> Notif : prévenir le patient
+  Notif --> Patient : nouveau message
+end
+@enduml

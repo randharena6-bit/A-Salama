@@ -1,0 +1,85 @@
+@startuml 04-activite-parcours
+title A-Salama : diagramme d'activité du parcours patient
+skinparam shadowing false
+
+|Patient|
+start
+:Ouvrir l'application;
+|Application mobile|
+if (Consentement donné et âge >= 18 ans ?) then (non)
+  :Expliquer que le service est réservé
+  aux adultes consentants;
+  stop
+else (oui)
+endif
+|Patient|
+:Répondre aux questions d'alerte
+(fièvre, douleur, respiration...);
+|Application mobile|
+:Évaluer les règles d'alerte
+(sur le téléphone, sans réseau);
+if (Signe grave ?) then (oui)
+  :Afficher la consigne : aller aux urgences
+  immédiatement;
+  :Enregistrer le dossier
+  (envoi dès que le réseau revient);
+  stop
+else (non)
+endif
+repeat
+  |Patient|
+  :Prendre la photo guidée;
+  |Application mobile|
+  :Contrôler netteté, lumière et cadrage
+  (modèle léger sur le téléphone);
+  if (Photo exploitable ?) then (non)
+    :Donner un conseil de reprise
+    (distance, lumière, netteté);
+  endif
+repeat while (Photo exploitable ?) is (non) not (oui)
+:Supprimer le GPS et les métadonnées;
+:Mettre le dossier en file d'envoi;
+while (Envoi terminé ?) is (non)
+  :Envoyer la suite des données;
+  if (Coupure réseau ?) then (oui)
+    :Attendre le retour du réseau,
+    puis reprendre où l'envoi s'est arrêté;
+  endif
+endwhile (oui)
+|Serveur|
+:Analyser l'image et les réponses (IA);
+:Combiner règles, qualité et analyse
+(retenir le niveau le plus prudent);
+if (Urgence suspectée ?) then (oui)
+  :Orientation : URGENCES, délai immédiat;
+elseif (Résultat fiable ?) then (oui)
+  :Orientation : dermatologue ou généraliste,
+  avec délai et raison;
+else (non)
+  |Soignant|
+  :Relire le dossier;
+  :Décider de l'orientation;
+endif
+|Application mobile|
+:Afficher l'orientation expliquée
+(qui consulter, sous quel délai, pourquoi)
++ rappel : consulter plus tôt si l'état s'aggrave;
+|Patient|
+if (Demander une téléconsultation ou un rendez-vous ?) then (oui)
+  :Envoyer la demande;
+endif
+|Médecin|
+:Recevoir le dossier;
+if (Orientation correcte ?) then (oui)
+  :Confirmer;
+else (non)
+  :Corriger avec un motif;
+  |Application mobile|
+  :Informer le patient
+  de la nouvelle orientation;
+endif
+|Serveur|
+:Enregistrer la décision
+(mesure de la qualité du tri);
+stop
+@enduml
