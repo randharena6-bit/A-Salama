@@ -18,6 +18,13 @@ export const Palette = {
   lagon: '#0B6E5F',
   lagonFonce: '#08584C',
   lagonClair: '#DCEEE9',
+  /** Fond des écrans d'entrée et du panneau d'accueil. */
+  nuit: '#0A3B33',
+  nuitClaire: '#14544A',
+  halo: '#8FD9C8',
+  /** Peau au centre de l'objectif (voir lentille.tsx), nulle part ailleurs. */
+  peau: '#8A5A3C',
+  grain: '#3A2015',
   blanc: '#FFFFFF',
 
   urgence: '#B3261E',
@@ -48,6 +55,15 @@ export const Rayon = {
   grand: 24,
   plein: 999,
 } as const;
+
+/** Ressorts partagés : un geste répond vite, un déplacement se pose sans rebond. */
+export const Ressort = {
+  geste: { damping: 18, stiffness: 380, mass: 0.6 },
+  glisse: { damping: 24, stiffness: 240, mass: 0.8 },
+} as const;
+
+/** Hauteur réservée sous le contenu par la barre d'onglets flottante. */
+export const HauteurOnglets = 96;
 
 /** Taille minimale d'une cible tactile côté patient. */
 export const CibleTactile = 56;

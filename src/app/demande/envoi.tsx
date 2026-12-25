@@ -4,9 +4,9 @@ import { router } from 'expo-router';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ANCIENNETES, ETAPES_DEMANDE, TYPES_LESION, ZONES } from '@/domain/libelles';
+import { analyser } from '@/domain/analyse';
+import { ANCIENNETES, ETAPES_DEMANDE, REGIONS, TYPES_LESION, ZONES } from '@/domain/libelles';
 import { orienter } from '@/domain/orientation';
-import { analyserSimule } from '@/domain/simulation';
 import { useEtat } from '@/domain/store';
 import { Bouton } from '@/ui/bouton';
 import { BarreHaut, Ecran } from '@/ui/ecran';
@@ -41,7 +41,12 @@ export default function Envoi() {
   // Analyse et orientation, une fois tout reçu. Lit l'état le plus récent au moment de finir.
   const finaliser = useEffectEvent(() => {
     if (!brouillon.description || !brouillon.photoUri) return;
-    const analyse = analyserSimule(brouillon.photoUri, brouillon.description);
+    const analyse = analyser({
+      age: etat.patient?.anneeNaissance && new Date().getFullYear() - etat.patient.anneeNaissance,
+      zone: brouillon.zone,
+      region: brouillon.region,
+      description: brouillon.description,
+    });
     const dermatologueDisponible = etat.comptes.some(
       (c) => c.specialite === 'DERMATOLOGUE' && c.actif && c.disponible,
     );
@@ -55,6 +60,7 @@ export default function Envoi() {
     const id = actions.creerDossier({
       statut: orientation.destination === 'RELECTURE_SOIGNANT' ? 'EN_RELECTURE' : 'ORIENTE',
       zone: brouillon.zone,
+      region: brouillon.region,
       reponses: brouillon.reponses,
       description: brouillon.description,
       photoUri: brouillon.photoUri,
@@ -97,7 +103,7 @@ export default function Envoi() {
                 Nous préparons votre orientation
               </Texte>
               <Texte variante="corps" couleur={Palette.encreDouce} centre>
-                Vos réponses et votre photo sont analysées. Cela prend quelques secondes.
+                Vos réponses sont analysées. Votre photo sera regardée par un soignant.
               </Texte>
             </>
           ) : (
@@ -161,7 +167,7 @@ export default function Envoi() {
             <Texte variante="corpsFort">{TYPES_LESION[d.type].libelle}</Texte>
             {brouillon.zone ? (
               <Texte variante="compact" couleur={Palette.encreDouce}>
-                {ZONES[brouillon.zone].libelle}
+                {(brouillon.region && REGIONS[brouillon.zone][brouillon.region]) ?? ZONES[brouillon.zone].libelle}
               </Texte>
             ) : null}
             <Texte variante="compact" couleur={Palette.encreDouce}>

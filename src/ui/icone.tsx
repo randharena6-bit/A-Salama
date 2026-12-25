@@ -7,6 +7,7 @@ import { Palette } from './theme';
 /** Icônes de l'application : nom iOS (SF Symbols) et nom Android/web (Material Symbols). */
 const ICONES = {
   retour: ['chevron.left', 'arrow_back'],
+  accueil: ['house', 'home'],
   suivant: ['chevron.right', 'chevron_right'],
   fermer: ['xmark', 'close'],
   photo: ['camera', 'photo_camera'],
@@ -36,6 +37,9 @@ const ICONES = {
   telechargement: ['arrow.down.doc', 'download'],
   correction: ['pencil', 'edit'],
   oeil: ['eye', 'visibility'],
+  oeilBarre: ['eye.slash', 'visibility_off'],
+  annuaire: ['book.closed', 'menu_book'],
+  journal: ['clock.arrow.circlepath', 'history'],
   telephone: ['phone', 'call'],
   video: ['video', 'videocam'],
 } as const satisfies Record<string, readonly [SFSymbol, AndroidSymbol]>;

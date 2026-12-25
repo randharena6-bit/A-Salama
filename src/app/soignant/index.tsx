@@ -119,7 +119,7 @@ function Contenu() {
 function LigneFile({ dossier, active, onPress }: { dossier: Dossier; active: boolean; onPress: () => void }) {
   const o = orientationCourante(dossier);
   const dest = DESTINATIONS[o.destination];
-  const nouveau = dossier.estMoi;
+  const nouveau = !!dossier.patientId && aTraiter(dossier);
   return (
     <Pressable
       accessibilityRole="button"

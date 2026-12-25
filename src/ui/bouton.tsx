@@ -1,13 +1,15 @@
-import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, type ViewStyle } from 'react-native';
 
+import { Appui } from './appui';
 import { Icone, type NomIcone } from './icone';
 import { Texte } from './texte';
 import { CibleTactile, Palette, Rayon, Espace } from './theme';
 
-type Variante = 'principal' | 'secondaire' | 'discret' | 'danger' | 'surFonce';
+type Variante = 'principal' | 'surNuit' | 'secondaire' | 'discret' | 'danger' | 'surFonce';
 
 const COULEURS: Record<Variante, { fond: string; texte: string; bord: string }> = {
   principal: { fond: Palette.lagon, texte: Palette.blanc, bord: Palette.lagon },
+  surNuit: { fond: Palette.halo, texte: Palette.nuit, bord: Palette.halo },
   secondaire: { fond: Palette.surface, texte: Palette.encre, bord: Palette.ligne },
   discret: { fond: 'transparent', texte: Palette.lagon, bord: 'transparent' },
   danger: { fond: Palette.urgence, texte: Palette.blanc, bord: Palette.urgence },
@@ -40,19 +42,18 @@ export function Bouton({
   const c = COULEURS[variante];
   const inactif = desactive || chargement;
   return (
-    <Pressable
+    <Appui
       accessibilityRole="button"
       accessibilityLabel={libelle}
       accessibilityHint={indice}
       accessibilityState={{ disabled: !!inactif, busy: !!chargement }}
       disabled={inactif}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.base,
         compact ? styles.compact : styles.normal,
         { backgroundColor: c.fond, borderColor: c.bord },
         variante === 'discret' && styles.discret,
-        pressed && styles.presse,
         inactif && styles.inactif,
         style,
       ]}>
@@ -66,7 +67,7 @@ export function Bouton({
           </Texte>
         </View>
       )}
-    </Pressable>
+    </Appui>
   );
 }
 
@@ -93,10 +94,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Espace.xs,
-  },
-  presse: {
-    opacity: 0.82,
-    transform: [{ scale: 0.99 }],
   },
   inactif: {
     opacity: 0.45,

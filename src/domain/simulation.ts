@@ -1,11 +1,9 @@
-import type { AnalyseIA, ControleQualite, Description, NiveauUrgence } from './types';
+import type { ControleQualite } from './types';
 
 /**
- * SIMULATIONS DU PROTOTYPE.
- * Ces deux fonctions remplacent, en attendant les vrais modèles :
- * - le modèle léger de contrôle de la photo, sur le téléphone ;
- * - le modèle d'analyse de l'image, sur le serveur.
- * Elles ne regardent pas réellement l'image. Ne pas les utiliser avec des patients.
+ * SIMULATION DU PROTOTYPE.
+ * Remplace, en attendant le vrai modèle, le contrôle de la photo sur le téléphone.
+ * Elle ne regarde pas réellement l'image. Ne pas l'utiliser avec des patients.
  */
 
 function hachage(texte: string): number {
@@ -32,28 +30,4 @@ export function controlerPhotoSimule(uri: string, tentative: number): ControleQu
         : 'La photo est floue. Tenez le téléphone à une main de distance et restez immobile.';
   }
   return { nettete, luminosite, cadrage, exploitable, conseil };
-}
-
-export function analyserSimule(uri: string, d: Description): AnalyseIA {
-  const x = hachage(uri + d.type);
-  const niveauEstime: NiveauUrgence =
-    d.type === 'GRAIN_DE_BEAUTE' ? 'RAPIDE' : d.anciennete === 'PLUS_MOIS' ? 'PROGRAMME' : 'FAIBLE';
-  const categories: Record<Description['type'], string[]> = {
-    GRAIN_DE_BEAUTE: ['Lésion pigmentée', 'Kératose', 'Autre'],
-    ERUPTION: ['Eczéma', 'Infection fongique', 'Autre éruption'],
-    BOUTON_PLAIE: ['Infection bactérienne', 'Piqûre', 'Autre'],
-    AUTRE: ['Autre', 'Non classé', 'Lésion inflammatoire'],
-  };
-  const p1 = 0.45 + x * 0.35;
-  const p2 = (1 - p1) * 0.6;
-  return {
-    versionModele: 'simulation-0.1',
-    incertitude: 0.15 + (1 - x) * 0.3,
-    urgenceSuspectee: false,
-    niveauEstime,
-    scores: categories[d.type].map((categorie, i) => ({
-      categorie,
-      probabilite: [p1, p2, 1 - p1 - p2][i],
-    })),
-  };
 }

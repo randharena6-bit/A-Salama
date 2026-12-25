@@ -1,5 +1,6 @@
 import type {
   Compte,
+  ComptePatient,
   DelaiConseille,
   Destination,
   Dossier,
@@ -17,6 +18,17 @@ import type {
 
 export const MOT_DE_PASSE_DEMO = 'salama2026';
 export const CODE_OTP_DEMO = '123456';
+
+export const PATIENT_DEMO: ComptePatient = {
+  id: 'p-demo',
+  prenom: 'Rina',
+  email: 'patient@asalama.test',
+  motDePasse: MOT_DE_PASSE_DEMO,
+  anneeNaissance: 1984,
+  consentementService: true,
+  consentementEntrainement: false,
+  demandesDroits: [],
+};
 
 export const COMPTES_DEMO: Compte[] = [
   {

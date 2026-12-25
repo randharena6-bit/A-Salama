@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icone } from './icone';
 import { Texte } from './texte';
-import { Espace, LargeurLecture, Palette, Rayon } from './theme';
+import { Espace, HauteurOnglets, LargeurLecture, Palette, Rayon } from './theme';
 
 type Props = {
   children: ReactNode;
@@ -16,6 +17,8 @@ type Props = {
   fond?: string;
   largeur?: number;
   defilement?: boolean;
+  /** Écran d'un onglet : laisse la place de la barre flottante. */
+  onglet?: boolean;
 };
 
 export function Ecran({
@@ -25,14 +28,16 @@ export function Ecran({
   fond = Palette.papier,
   largeur = LargeurLecture,
   defilement = true,
+  onglet,
 }: Props) {
   const corps = <View style={[styles.colonne, { maxWidth: largeur }]}>{children}</View>;
   return (
-    <SafeAreaView style={[styles.racine, { backgroundColor: fond }]} edges={['top', 'bottom']}>
+    <SafeAreaView style={[styles.racine, { backgroundColor: fond }]} edges={onglet ? ['top'] : ['top', 'bottom']}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       {barre}
       {defilement ? (
         <ScrollView
-          contentContainerStyle={styles.defilement}
+          contentContainerStyle={[styles.defilement, onglet && { paddingBottom: HauteurOnglets + Espace.xl }]}
           keyboardShouldPersistTaps="handled">
           {corps}
         </ScrollView>
@@ -44,6 +49,7 @@ export function Ecran({
           <View style={[styles.colonne, { maxWidth: largeur }]}>{pied}</View>
         </View>
       ) : null}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -92,27 +98,26 @@ export function BarreHaut({ titre, etape, retour = true, surFonce, droite }: Bar
           accessibilityLabel={`Étape ${etape.courante} sur ${etape.total}`}
           accessibilityValue={{ min: 0, max: etape.total, now: etape.courante }}>
           {Array.from({ length: etape.total }, (_, i) => (
-            <View
-              key={i}
-              style={[
-                styles.segment,
-                {
-                  backgroundColor:
-                    i < etape.courante
-                      ? surFonce
-                        ? Palette.blanc
-                        : Palette.lagon
-                      : surFonce
-                        ? 'rgba(255,255,255,0.3)'
-                        : Palette.ligne,
-                },
-              ]}
-            />
+            <View key={i} style={[styles.segment, { backgroundColor: surFonce ? 'rgba(255,255,255,0.3)' : Palette.ligne }]}>
+              {i < etape.courante ? (
+                <SegmentRempli couleur={surFonce ? Palette.blanc : Palette.lagon} anime={i === etape.courante - 1} />
+              ) : null}
+            </View>
           ))}
         </View>
       ) : null}
     </View>
   );
+}
+
+/** L'étape qui vient d'être atteinte se remplit de gauche à droite. */
+function SegmentRempli({ couleur, anime }: { couleur: string; anime: boolean }) {
+  const part = useSharedValue(anime ? 0 : 1);
+  useEffect(() => {
+    part.set(withDelay(200, withTiming(1, { duration: 450 })));
+  }, [part]);
+  const style = useAnimatedStyle(() => ({ width: `${part.get() * 100}%` }));
+  return <Animated.View style={[{ height: '100%', backgroundColor: couleur }, style]} />;
 }
 
 const styles = StyleSheet.create({
@@ -154,5 +159,5 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: Espace.s,
   },
-  segment: { flex: 1, height: 4, borderRadius: 2 },
+  segment: { flex: 1, height: 4, borderRadius: 2, overflow: 'hidden' },
 });

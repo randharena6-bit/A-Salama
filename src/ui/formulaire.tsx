@@ -1,9 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import Animated, { FadeIn, ZoomIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
+import { Appui } from './appui';
 import { Icone, type NomIcone } from './icone';
 import { Texte } from './texte';
-import { CibleTactile, Espace, Palette, Polices, Rayon } from './theme';
+import { CibleTactile, Espace, Palette, Polices, Rayon, Ressort } from './theme';
 
 /** Champ de saisie avec libellé visible, aide et message d'erreur. */
 export function Champ({
@@ -13,6 +15,8 @@ export function Champ({
   ...props
 }: TextInputProps & { libelle: string; aide?: string; erreur?: string }) {
   const [focus, setFocus] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const secret = props.secureTextEntry;
   return (
     <View style={styles.champ}>
       <Texte variante="compactFort">{libelle}</Texte>
@@ -21,8 +25,10 @@ export function Champ({
           {aide}
         </Texte>
       ) : null}
+      <View>
       <TextInput
         {...props}
+        secureTextEntry={secret && !visible}
         accessibilityLabel={libelle}
         accessibilityHint={aide}
         placeholderTextColor={Palette.encreFaible}
@@ -39,16 +45,27 @@ export function Champ({
           focus && { borderColor: Palette.lagon },
           !!erreur && { borderColor: Palette.urgence },
           props.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: Espace.s },
+          secret && { paddingRight: 56 },
           props.style,
         ]}
       />
+      {secret ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+          onPress={() => setVisible((v) => !v)}
+          style={styles.voir}>
+          <Icone nom={visible ? 'oeilBarre' : 'oeil'} couleur={Palette.encreDouce} />
+        </Pressable>
+      ) : null}
+      </View>
       {erreur ? (
-        <View style={styles.erreur} accessibilityLiveRegion="polite">
+        <Animated.View entering={FadeIn.duration(180)} style={styles.erreur} accessibilityLiveRegion="polite">
           <Icone nom="alerte" taille={16} couleur={Palette.urgence} />
           <Texte variante="petit" couleur={Palette.urgence}>
             {erreur}
           </Texte>
-        </View>
+        </Animated.View>
       ) : null}
     </View>
   );
@@ -73,7 +90,11 @@ export function CaseACocher({
       onPress={() => onChange(!coche)}
       style={({ pressed }) => [styles.case, pressed && { opacity: 0.8 }]}>
       <View style={[styles.carre, coche && styles.carreCoche]}>
-        {coche ? <Icone nom="coche" taille={18} couleur={Palette.blanc} /> : null}
+        {coche ? (
+          <Animated.View entering={ZoomIn.duration(160)}>
+            <Icone nom="coche" taille={18} couleur={Palette.blanc} />
+          </Animated.View>
+        ) : null}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Texte variante="corps">{children}</Texte>
@@ -104,16 +125,13 @@ export function ChoixUnique<T extends string>({
       {options.map((o) => {
         const actif = o.valeur === valeur;
         return (
-          <Pressable
+          <Appui
             key={o.valeur}
+            echelle={0.985}
             accessibilityRole="radio"
             accessibilityState={{ checked: actif }}
             onPress={() => onChange(o.valeur)}
-            style={({ pressed }) => [
-              styles.option,
-              actif && styles.optionActive,
-              pressed && { opacity: 0.85 },
-            ]}>
+            style={[styles.option, actif && styles.optionActive]}>
             {o.icone ? (
               <Icone nom={o.icone} couleur={actif ? Palette.lagon : Palette.encreDouce} />
             ) : null}
@@ -126,9 +144,9 @@ export function ChoixUnique<T extends string>({
               ) : null}
             </View>
             <View style={[styles.rond, actif && styles.rondActif]}>
-              {actif ? <View style={styles.rondPlein} /> : null}
+              {actif ? <Animated.View entering={ZoomIn.duration(160)} style={styles.rondPlein} /> : null}
             </View>
-          </Pressable>
+          </Appui>
         );
       })}
     </View>
@@ -147,8 +165,22 @@ export function Segments<T extends string>({
   onChange: (v: T) => void;
   libelle: string;
 }) {
+  const [largeur, setLargeur] = useState(0);
+  const pas = (largeur - 8) / options.length;
+  const cible = 4 + pas * options.findIndex((o) => o.valeur === valeur);
+  const x = useSharedValue(0);
+  useEffect(() => {
+    x.set((avant) => (avant === 0 ? cible : withSpring(cible, Ressort.glisse)));
+  }, [cible, x]);
+  const pastille = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
+
   return (
-    <View style={styles.segments} accessibilityRole="tablist" accessibilityLabel={libelle}>
+    <View
+      style={styles.segments}
+      accessibilityRole="tablist"
+      accessibilityLabel={libelle}
+      onLayout={(e) => setLargeur(e.nativeEvent.layout.width)}>
+      {largeur ? <Animated.View style={[styles.pastille, { width: pas }, pastille]} /> : null}
       {options.map((o) => {
         const actif = o.valeur === valeur;
         return (
@@ -157,7 +189,7 @@ export function Segments<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: actif }}
             onPress={() => onChange(o.valeur)}
-            style={[styles.segment, actif && styles.segmentActif]}>
+            style={styles.segment}>
             <Texte variante="compactFort" couleur={actif ? Palette.encre : Palette.encreDouce}>
               {o.libelle}
               {o.compte !== undefined ? `  ${o.compte}` : ''}
@@ -231,7 +263,6 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.surfaceCreuse,
     borderRadius: Rayon.moyen,
     padding: 4,
-    gap: 4,
   },
   segment: {
     flex: 1,
@@ -241,9 +272,13 @@ const styles = StyleSheet.create({
     borderRadius: Rayon.petit + 2,
     paddingHorizontal: Espace.s,
   },
-  segmentActif: {
+  pastille: {
+    position: 'absolute',
+    top: 4,
+    bottom: 4,
+    left: 0,
+    borderRadius: Rayon.petit + 2,
     backgroundColor: Palette.surface,
-    borderWidth: 1,
-    borderColor: Palette.ligne,
   },
+  voir: { position: 'absolute', right: 0, bottom: 0, width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
 });

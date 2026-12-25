@@ -3,9 +3,13 @@ import type { NomIcone } from '@/ui/icone';
 
 import type {
   Anciennete,
+  Compte,
   DelaiConseille,
   Destination,
+  RegionCorps,
+  Role,
   StatutDossier,
+  Symptomes,
   TypeLesion,
   ZoneCorps,
 } from './types';
@@ -85,6 +89,31 @@ export const ZONES: Record<ZoneCorps, { libelle: string; detail: string }> = {
   JAMBES_PIEDS: { libelle: 'Jambes ou pieds', detail: 'Cuisses, genoux, chevilles, pieds' },
 };
 
+/** Endroits précis de chaque zone, connus du modèle. */
+export const REGIONS: Record<ZoneCorps, Partial<Record<RegionCorps, string>>> = {
+  TETE_COU: {
+    FACE: 'Visage',
+    NOSE: 'Nez',
+    EAR: 'Oreille',
+    LIP: 'Lèvre',
+    SCALP: 'Cuir chevelu',
+    NECK: 'Cou',
+  },
+  BRAS_MAINS: { ARM: 'Bras', FOREARM: 'Avant-bras', HAND: 'Main' },
+  TRONC: { CHEST: 'Poitrine', ABDOMEN: 'Ventre', BACK: 'Dos' },
+  JAMBES_PIEDS: { THIGH: 'Cuisse', FOOT: 'Pied' },
+};
+
+export const ROLES: Record<Role, string> = {
+  MEDECIN: 'Médecin',
+  SOIGNANT: 'Soignant',
+  ADMINISTRATEUR: 'Administrateur',
+};
+
+/** Fonction affichée d'un soignant : sa spécialité, sinon son rôle. */
+export const fonction = (c: Pick<Compte, 'role' | 'specialite'>) =>
+  c.specialite === 'DERMATOLOGUE' ? 'Dermatologue' : c.specialite === 'GENERALISTE' ? 'Généraliste' : ROLES[c.role];
+
 export const TYPES_LESION: Record<TypeLesion, { libelle: string; detail: string }> = {
   GRAIN_DE_BEAUTE: { libelle: 'Un grain de beauté ou une tache', detail: 'Plat ou en relief, brun, noir ou coloré' },
   ERUPTION: { libelle: 'Des boutons, plaques ou rougeurs', detail: 'Sur une zone ou à plusieurs endroits' },
@@ -96,6 +125,15 @@ export const ANCIENNETES: Record<Anciennete, string> = {
   MOINS_SEMAINE: 'Moins d’une semaine',
   UNE_A_QUATRE_SEMAINES: 'Entre une et quatre semaines',
   PLUS_MOIS: 'Plus d’un mois',
+};
+
+export const SYMPTOMES: Record<keyof Symptomes, string> = {
+  grandit: 'Elle a grandi',
+  aChange: 'Elle a changé de couleur ou de forme',
+  saigne: 'Elle saigne ou a saigné',
+  demange: 'Elle démange',
+  douloureux: 'Elle fait mal',
+  enRelief: 'Elle est en relief, on la sent sous le doigt',
 };
 
 export function formaterDate(iso: string, avecHeure = false) {

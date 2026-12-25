@@ -30,8 +30,24 @@ export type StatutDossier =
   | 'CLOS';
 
 export type ZoneCorps = 'TETE_COU' | 'BRAS_MAINS' | 'TRONC' | 'JAMBES_PIEDS';
+/** Régions connues du modèle, noms du jeu de données. */
+export type RegionCorps =
+  | 'FACE' | 'NOSE' | 'EAR' | 'LIP' | 'SCALP' | 'NECK'
+  | 'ARM' | 'FOREARM' | 'HAND'
+  | 'CHEST' | 'ABDOMEN' | 'BACK'
+  | 'THIGH' | 'FOOT';
 export type TypeLesion = 'GRAIN_DE_BEAUTE' | 'ERUPTION' | 'BOUTON_PLAIE' | 'AUTRE';
 export type Anciennete = 'MOINS_SEMAINE' | 'UNE_A_QUATRE_SEMAINES' | 'PLUS_MOIS';
+
+/** Symptômes déclarés, utilisés par le modèle de tri. */
+export type Symptomes = {
+  demange: boolean;
+  grandit: boolean;
+  douloureux: boolean;
+  aChange: boolean;
+  saigne: boolean;
+  enRelief: boolean;
+};
 
 export type Description = {
   type: TypeLesion;
@@ -40,6 +56,8 @@ export type Description = {
   grainChange?: boolean;
   /** Persiste ou revient malgré un traitement. */
   resisteTraitement: boolean;
+  /** Demandés seulement pour les lésions couvertes par le modèle. */
+  symptomes?: Symptomes;
 };
 
 export type ReponsesAlerte = Partial<Record<CodeQuestion, boolean>>;
@@ -62,12 +80,21 @@ export type ControleQualite = {
 
 export type ScoreCategorie = { categorie: string; probabilite: number };
 
+/** Explication de l'analyse. Suspicion : indice de 0 à 1, pas une probabilité. */
+export type DetailAnalyse = {
+  suspicion: number;
+  parModele: { nom: string; suspicion: number }[];
+  /** Suspicion obtenue si cette seule réponse était inversée, de la plus à la moins influente. */
+  influences: { symptome: keyof Symptomes; present: boolean; suspicionSiInverse: number }[];
+};
+
 export type AnalyseIA = {
   versionModele: string;
   incertitude: number;
   urgenceSuspectee: boolean;
   niveauEstime: NiveauUrgence;
   scores: ScoreCategorie[];
+  detail?: DetailAnalyse;
 };
 
 export type Orientation = {
@@ -109,10 +136,14 @@ export type Dossier = {
   code: string;
   /** true si le dossier appartient au patient de cet appareil. */
   estMoi: boolean;
+  /** Compte patient propriétaire, absent des dossiers de démonstration. */
+  patientId?: string;
   patient: { age: number; nom: string };
   dateCreation: string;
   statut: StatutDossier;
   zone?: ZoneCorps;
+  /** Absent si le patient a répondu « ailleurs dans cette zone ». */
+  region?: RegionCorps;
   reponses: ReponsesAlerte;
   description?: Description;
   photoUri?: string;
@@ -151,15 +182,25 @@ export type Journal = {
 };
 
 export type Patient = {
+  id: string;
+  prenom: string;
+  email: string;
   anneeNaissance?: number;
   consentementService: boolean;
   consentementEntrainement: boolean;
   demandesDroits: { type: 'ACCES' | 'SUPPRESSION'; date: string }[];
 };
 
+/** Compte patient du prototype, gardé en mémoire seulement : il disparaît à la fermeture de l'application. */
+export type ComptePatient = Patient & { motDePasse: string };
+
 export type Brouillon = {
+  /** Le patient a précisé l'endroit, ou répondu « ailleurs dans cette zone ». */
+  regionRepondue?: boolean;
   reponses: ReponsesAlerte;
   zone?: ZoneCorps;
+  /** Absent si le patient a répondu « ailleurs dans cette zone ». */
+  region?: RegionCorps;
   description?: Description;
   photoUri?: string;
   controle?: ControleQualite;

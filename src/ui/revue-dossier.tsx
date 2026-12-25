@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { QUESTIONS_ALERTE } from '@/domain/alertes';
-import { ANCIENNETES, DELAIS, DESTINATIONS, TYPES_LESION, ZONES, depuis, formaterDate } from '@/domain/libelles';
+import { ANCIENNETES, DELAIS, DESTINATIONS, REGIONS, SYMPTOMES, TYPES_LESION, ZONES, depuis, formaterDate } from '@/domain/libelles';
 import { SEUIL_INCERTITUDE } from '@/domain/orientation';
 import { orientationCourante, useEtat } from '@/domain/store';
-import type { DelaiConseille, Destination, Dossier, NiveauUrgence } from '@/domain/types';
+import type { DelaiConseille, Destination, Dossier, NiveauUrgence, Symptomes } from '@/domain/types';
 
+import { AnalyseDetaillee } from './analyse-detaillee';
 import { Bouton } from './bouton';
 import { ChoixUnique, Champ } from './formulaire';
 import { Icone } from './icone';
@@ -43,7 +44,7 @@ export function RevueDossier({ dossier }: { dossier: Dossier }) {
           <Texte variante="titre">{dossier.code}</Texte>
           <Texte variante="compact" couleur={Palette.encreDouce}>
             {dossier.patient.age} ans · reçu {depuis(dossier.dateCreation)}
-            {dossier.zone ? ` · ${ZONES[dossier.zone].libelle}` : ''}
+            {dossier.zone ? ` · ${(dossier.region && REGIONS[dossier.zone][dossier.region]) ?? ZONES[dossier.zone].libelle}` : ''}
           </Texte>
         </View>
         <View style={[styles.etiquette, { backgroundColor: dest.fond }]}>
@@ -114,18 +115,33 @@ export function RevueDossier({ dossier }: { dossier: Dossier }) {
                 {dossier.description.grainChange ? ' · a changé, saigne ou diffère des autres' : ''}
                 {dossier.description.resisteTraitement ? ' · résiste au traitement ou récidive' : ''}
               </Texte>
+              {dossier.description.symptomes ? (
+                <Texte variante="compact" couleur={Palette.encreDouce}>
+                  {(Object.keys(SYMPTOMES) as (keyof Symptomes)[])
+                    .filter((s) => dossier.description?.symptomes?.[s])
+                    .map((s) => SYMPTOMES[s])
+                    .join(' · ') || 'Aucun symptôme coché'}
+                </Texte>
+              ) : null}
             </View>
           ) : null}
 
           {dossier.analyse ? (
             <View style={styles.bloc}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Texte variante="compactFort">Analyse de l’image</Texte>
+                <Texte variante="compactFort">Analyse des réponses (sans la photo)</Texte>
                 <Texte variante="petit" couleur={Palette.encreFaible}>
                   {dossier.analyse.versionModele}
                 </Texte>
               </View>
-              {dossier.analyse.scores.map((s) => (
+              {dossier.analyse.scores.length === 0 ? (
+                <Texte variante="compact" couleur={Palette.encreDouce}>
+                  Ce type de problème n’est pas couvert par le modèle : aucune estimation.
+                </Texte>
+              ) : null}
+              {dossier.analyse.detail ? <AnalyseDetaillee detail={dossier.analyse.detail} /> : null}
+              {dossier.analyse.detail ? <Texte variante="compactFort">Catégories les plus proches</Texte> : null}
+              {dossier.analyse.scores.slice(0, 3).map((s) => (
                 <Mesure key={s.categorie} libelle={s.categorie} valeur={s.probabilite} neutre />
               ))}
               <Texte
@@ -157,7 +173,7 @@ export function RevueDossier({ dossier }: { dossier: Dossier }) {
         />
       )}
 
-      {dossier.estMoi || dossier.messages.length ? (
+      {dossier.patientId || dossier.messages.length ? (
         <View style={styles.bloc}>
           <Texte variante="compactFort">Messages avec le patient</Texte>
           <FilMessages

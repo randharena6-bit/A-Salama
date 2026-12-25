@@ -1,15 +1,15 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
-import { COMPTES_DEMO, dossiersDemo, journalDemo } from './demo';
+import { COMPTES_DEMO, PATIENT_DEMO, dossiersDemo, journalDemo } from './demo';
 import type {
   Brouillon,
   Compte,
+  ComptePatient,
   DemandeRendezVous,
   Dossier,
   Journal,
   Message,
   Orientation,
-  Patient,
   Revue,
 } from './types';
 
@@ -20,7 +20,9 @@ import type {
  * À remplacer par l'API (FastAPI) et un stockage local chiffré.
  */
 type Etat = {
-  patient: Patient;
+  /** Patient connecté sur cet appareil. */
+  patient?: ComptePatient;
+  patients: ComptePatient[];
   brouillon: Brouillon;
   dossiers: Dossier[];
   comptes: Compte[];
@@ -37,12 +39,23 @@ function nouveauCode() {
 
 function creerEtatInitial(): Etat {
   return {
-    patient: { consentementService: false, consentementEntrainement: false, demandesDroits: [] },
+    patients: [PATIENT_DEMO],
     brouillon: { reponses: {} },
     dossiers: dossiersDemo(),
     comptes: COMPTES_DEMO,
     journal: journalDemo(),
   };
+}
+
+/** Un appareil peut servir à plusieurs patients : chacun ne voit que ses propres dossiers. */
+const attribuer = (dossiers: Dossier[], patientId: string) =>
+  dossiers.map((d) => (d.patientId ? { ...d, estMoi: d.patientId === patientId } : d));
+
+/** Modifie le patient connecté, dans la session et dans la liste des comptes. */
+function majPatient(e: Etat, f: (p: ComptePatient) => ComptePatient): Etat {
+  if (!e.patient) return e;
+  const patient = f(e.patient);
+  return { ...e, patient, patients: e.patients.map((p) => (p.id === patient.id ? patient : p)) };
 }
 
 function useMagasin() {
@@ -68,35 +81,46 @@ function useMagasin() {
 
   const actions = useMemo(
     () => ({
-      consentir(anneeNaissance: number, entrainement: boolean) {
+      inscrirePatient(p: Omit<ComptePatient, 'id' | 'consentementService' | 'demandesDroits'>) {
+        const patient: ComptePatient = { ...p, id: nouvelId('p'), consentementService: true, demandesDroits: [] };
         setEtat((e) => ({
           ...e,
-          patient: {
-            ...e.patient,
-            anneeNaissance,
-            consentementService: true,
-            consentementEntrainement: entrainement,
-          },
+          patient,
+          patients: [...e.patients, patient],
+          brouillon: { reponses: {} },
+          dossiers: attribuer(e.dossiers, patient.id),
         }));
+      },
+      connecterPatient(patient: ComptePatient) {
+        setEtat((e) => ({
+          ...e,
+          patient,
+          brouillon: { reponses: {} },
+          dossiers: attribuer(e.dossiers, patient.id),
+        }));
+      },
+      deconnecterPatient() {
+        setEtat((e) => ({ ...e, patient: undefined, brouillon: { reponses: {} } }));
       },
       definirConsentementEntrainement(valeur: boolean) {
-        setEtat((e) => ({ ...e, patient: { ...e.patient, consentementEntrainement: valeur } }));
+        setEtat((e) => majPatient(e, (p) => ({ ...p, consentementEntrainement: valeur })));
       },
-      demanderDroits(type: 'ACCES' | 'SUPPRESSION') {
+      demanderAcces() {
+        setEtat((e) =>
+          majPatient(e, (p) => ({
+            ...p,
+            demandesDroits: [...p.demandesDroits, { type: 'ACCES', date: new Date().toISOString() }],
+          })),
+        );
+      },
+      /** Supprime le compte du patient connecté et toutes ses demandes. */
+      supprimerPatient() {
         setEtat((e) => ({
           ...e,
-          patient: {
-            ...e.patient,
-            demandesDroits: [...e.patient.demandesDroits, { type, date: new Date().toISOString() }],
-          },
-        }));
-      },
-      retirerConsentement() {
-        setEtat((e) => ({
-          ...e,
-          patient: { consentementService: false, consentementEntrainement: false, demandesDroits: [] },
+          patient: undefined,
+          patients: e.patients.filter((p) => p.id !== e.patient?.id),
           brouillon: { reponses: {} },
-          dossiers: e.dossiers.filter((d) => !d.estMoi),
+          dossiers: e.dossiers.filter((d) => !d.patientId || d.patientId !== e.patient?.id),
         }));
       },
 
@@ -108,16 +132,17 @@ function useMagasin() {
       },
 
       /** Crée le dossier du patient de cet appareil et renvoie son identifiant. */
-      creerDossier(d: Omit<Dossier, 'id' | 'code' | 'estMoi' | 'patient' | 'dateCreation' | 'revues' | 'messages'>) {
+      creerDossier(d: Omit<Dossier, 'id' | 'code' | 'estMoi' | 'patientId' | 'patient' | 'dateCreation' | 'revues' | 'messages'>) {
         const id = nouvelId('m');
         setEtat((e) => {
-          const age = e.patient.anneeNaissance ? new Date().getFullYear() - e.patient.anneeNaissance : 0;
+          const age = e.patient?.anneeNaissance ? new Date().getFullYear() - e.patient.anneeNaissance : 0;
           const dossier: Dossier = {
             ...d,
             id,
             code: nouveauCode(),
             estMoi: true,
-            patient: { age, nom: 'Vous' },
+            patientId: e.patient?.id,
+            patient: { age, nom: e.patient?.prenom ?? 'Vous' },
             dateCreation: new Date().toISOString(),
             revues: [],
             messages: [],

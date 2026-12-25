@@ -96,7 +96,7 @@ export function orienter(params: {
     };
   }
 
-  if (!controle?.exploitable || !analyse || analyse.incertitude > SEUIL_INCERTITUDE) {
+  if (!controle?.exploitable) {
     return {
       destination: 'RELECTURE_SOIGNANT',
       delai: 'A_FIXER_PAR_EQUIPE',
@@ -107,9 +107,20 @@ export function orienter(params: {
     };
   }
 
+  if (!analyse || analyse.incertitude > SEUIL_INCERTITUDE) {
+    return {
+      destination: 'RELECTURE_SOIGNANT',
+      delai: 'A_FIXER_PAR_EQUIPE',
+      niveau: base.niveau,
+      raison: 'L’analyse automatique ne suffit pas pour vous orienter : un soignant va regarder votre dossier.',
+      source: 'MOTEUR_ORIENTATION',
+      date,
+    };
+  }
+
   const niveau = plusPrudent(base.niveau, analyse.niveauEstime);
   let { destination, delai } = DEPUIS_NIVEAU[niveau];
-  let raison = niveau === base.niveau ? base.raison : 'L’analyse de la photo conseille un avis plus rapide.';
+  let raison = niveau === base.niveau ? base.raison : 'L’analyse de vos réponses conseille un avis plus rapide.';
 
   if (destination === 'DERMATOLOGUE' && !dermatologueDisponible) {
     destination = 'TELEEXPERTISE';

@@ -2,12 +2,13 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ANCIENNETES, ETAPES_DEMANDE, TYPES_LESION } from '@/domain/libelles';
+import { lesionCouverte } from '@/domain/analyse';
+import { ANCIENNETES, ETAPES_DEMANDE, SYMPTOMES, TYPES_LESION } from '@/domain/libelles';
 import { useEtat } from '@/domain/store';
-import type { Anciennete, TypeLesion } from '@/domain/types';
+import type { Anciennete, Symptomes, TypeLesion } from '@/domain/types';
 import { Bouton } from '@/ui/bouton';
 import { BarreHaut, Ecran } from '@/ui/ecran';
-import { ChoixUnique } from '@/ui/formulaire';
+import { CaseACocher, ChoixUnique } from '@/ui/formulaire';
 import { Texte } from '@/ui/texte';
 import { Espace } from '@/ui/theme';
 
@@ -18,6 +19,15 @@ const OUI_NON = [
 ];
 const versOuiNon = (b?: boolean): OuiNon | undefined => (b === undefined ? undefined : b ? 'OUI' : 'NON');
 
+const AUCUN_SYMPTOME: Symptomes = {
+  demange: false,
+  grandit: false,
+  douloureux: false,
+  aChange: false,
+  saigne: false,
+  enRelief: false,
+};
+
 export default function Description() {
   const { etat, actions } = useEtat();
   const existant = etat.brouillon.description;
@@ -25,8 +35,10 @@ export default function Description() {
   const [anciennete, setAnciennete] = useState<Anciennete | undefined>(existant?.anciennete);
   const [grainChange, setGrainChange] = useState<OuiNon | undefined>(versOuiNon(existant?.grainChange));
   const [traitement, setTraitement] = useState<OuiNon | undefined>(versOuiNon(existant?.resisteTraitement));
+  const [symptomes, setSymptomes] = useState<Symptomes>(existant?.symptomes ?? AUCUN_SYMPTOME);
 
   const estGrain = type === 'GRAIN_DE_BEAUTE';
+  const demanderSymptomes = !!type && !!anciennete && lesionCouverte({ type, anciennete });
   const complet = !!type && !!anciennete && !!traitement && (!estGrain || !!grainChange);
 
   const continuer = () => {
@@ -35,8 +47,12 @@ export default function Description() {
       description: {
         type,
         anciennete,
-        grainChange: estGrain ? grainChange === 'OUI' : undefined,
+        // Un changement coché dans les symptômes compte aussi pour la règle du grain de beauté.
+        grainChange: estGrain
+          ? grainChange === 'OUI' || symptomes.aChange || symptomes.saigne || symptomes.grandit
+          : undefined,
         resisteTraitement: traitement === 'OUI',
+        symptomes: demanderSymptomes ? symptomes : undefined,
       },
     });
     router.push('/demande/photo');
@@ -74,6 +90,18 @@ export default function Description() {
             options={(Object.keys(ANCIENNETES) as Anciennete[]).map((a) => ({ valeur: a, libelle: ANCIENNETES[a] }))}
           />
         </Question>
+
+        {demanderSymptomes ? (
+          <Question titre="Cette marque sur la peau : cochez tout ce qui est vrai">
+            <View>
+              {(Object.keys(SYMPTOMES) as (keyof Symptomes)[]).map((s) => (
+                <CaseACocher key={s} coche={symptomes[s]} onChange={(v) => setSymptomes((e) => ({ ...e, [s]: v }))}>
+                  {SYMPTOMES[s]}
+                </CaseACocher>
+              ))}
+            </View>
+          </Question>
+        ) : null}
 
         <Question titre="Avez-vous essayé un traitement sans amélioration, ou le problème revient-il ?">
           <ChoixUnique<OuiNon> libelle="Traitement" valeur={traitement} onChange={setTraitement} options={OUI_NON} />
