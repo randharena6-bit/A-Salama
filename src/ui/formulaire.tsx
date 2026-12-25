@@ -26,38 +26,38 @@ export function Champ({
         </Texte>
       ) : null}
       <View>
-      <TextInput
-        {...props}
-        secureTextEntry={secret && !visible}
-        accessibilityLabel={libelle}
-        accessibilityHint={aide}
-        placeholderTextColor={Palette.encreFaible}
-        onFocus={(e) => {
-          setFocus(true);
-          props.onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setFocus(false);
-          props.onBlur?.(e);
-        }}
-        style={[
-          styles.saisie,
-          focus && { borderColor: Palette.lagon },
-          !!erreur && { borderColor: Palette.urgence },
-          props.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: Espace.s },
-          secret && { paddingRight: 56 },
-          props.style,
-        ]}
-      />
-      {secret ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-          onPress={() => setVisible((v) => !v)}
-          style={styles.voir}>
-          <Icone nom={visible ? 'oeilBarre' : 'oeil'} couleur={Palette.encreDouce} />
-        </Pressable>
-      ) : null}
+        <TextInput
+          {...props}
+          secureTextEntry={secret && !visible}
+          accessibilityLabel={libelle}
+          accessibilityHint={aide}
+          placeholderTextColor={Palette.encreFaible}
+          onFocus={(e) => {
+            setFocus(true);
+            props.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocus(false);
+            props.onBlur?.(e);
+          }}
+          style={[
+            styles.saisie,
+            focus && { borderColor: Palette.lagon },
+            !!erreur && { borderColor: Palette.urgence },
+            props.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: Espace.s },
+            secret && { paddingRight: 56 },
+            props.style,
+          ]}
+        />
+        {secret ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+            onPress={() => setVisible((v) => !v)}
+            style={styles.voir}>
+            <Icone nom={visible ? 'oeilBarre' : 'oeil'} couleur={Palette.encreDouce} />
+          </Pressable>
+        ) : null}
       </View>
       {erreur ? (
         <Animated.View entering={FadeIn.duration(180)} style={styles.erreur} accessibilityLiveRegion="polite">
@@ -170,8 +170,9 @@ export function Segments<T extends string>({
   const cible = 4 + pas * options.findIndex((o) => o.valeur === valeur);
   const x = useSharedValue(0);
   useEffect(() => {
+    if (!largeur) return;
     x.set((avant) => (avant === 0 ? cible : withSpring(cible, Ressort.glisse)));
-  }, [cible, x]);
+  }, [cible, largeur, x]);
   const pastille = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
 
   return (

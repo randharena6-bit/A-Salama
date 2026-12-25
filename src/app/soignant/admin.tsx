@@ -1,18 +1,18 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { depuis, formaterDate } from '@/domain/libelles';
+import { depuis, fonction, formaterDate } from '@/domain/libelles';
 import { atteint, calculerQualite, type Indicateur } from '@/domain/qualite';
 import { nouvelId, useEtat } from '@/domain/store';
-import type { Compte, Role } from '@/domain/types';
+import type { Compte } from '@/domain/types';
 import { Bouton } from '@/ui/bouton';
-import { CadreSoignant } from '@/ui/cadre-soignant';
-import { ChoixUnique, Champ, Segments } from '@/ui/formulaire';
+import { CadreSoignant, type OngletAdmin, useMargeBas } from '@/ui/cadre-soignant';
+import { ChoixUnique, Champ } from '@/ui/formulaire';
 import { Icone } from '@/ui/icone';
 import { Texte } from '@/ui/texte';
 import { Espace, Palette, Rayon } from '@/ui/theme';
-
-type Onglet = 'COMPTES' | 'ANNUAIRE' | 'QUALITE' | 'JOURNAL';
 
 export default function Administration() {
   return (
@@ -22,33 +22,30 @@ export default function Administration() {
   );
 }
 
+const TITRES: Record<OngletAdmin, string> = {
+  COMPTES: 'Comptes',
+  ANNUAIRE: 'Annuaire des médecins',
+  QUALITE: 'Qualité de l’orientation',
+  JOURNAL: 'Journal des accès',
+};
+
 function Contenu() {
-  const [onglet, setOnglet] = useState<Onglet>('COMPTES');
+  const { onglet = 'COMPTES' } = useLocalSearchParams<{ onglet?: OngletAdmin }>();
+  const margeBas = useMargeBas();
   return (
-    <ScrollView contentContainerStyle={styles.corps}>
-      <View style={styles.colonne}>
-        <Texte variante="titre">Administration</Texte>
-        <Segments<Onglet>
-          libelle="Rubriques d’administration"
-          valeur={onglet}
-          onChange={setOnglet}
-          options={[
-            { valeur: 'COMPTES', libelle: 'Comptes' },
-            { valeur: 'ANNUAIRE', libelle: 'Annuaire' },
-            { valeur: 'QUALITE', libelle: 'Qualité' },
-            { valeur: 'JOURNAL', libelle: 'Journal' },
-          ]}
-        />
+    <ScrollView key={onglet} contentContainerStyle={[styles.corps, { paddingBottom: margeBas }]}>
+      <Animated.View entering={FadeIn.duration(200)} style={styles.colonne}>
+        <Texte variante="titre" accessibilityRole="header">
+          {TITRES[onglet]}
+        </Texte>
         {onglet === 'COMPTES' ? <Comptes /> : null}
         {onglet === 'ANNUAIRE' ? <Annuaire /> : null}
         {onglet === 'QUALITE' ? <Qualite /> : null}
         {onglet === 'JOURNAL' ? <JournalAudit /> : null}
-      </View>
+      </Animated.View>
     </ScrollView>
   );
 }
-
-const ROLES: Record<Role, string> = { MEDECIN: 'Médecin', SOIGNANT: 'Soignant', ADMINISTRATEUR: 'Administrateur' };
 
 function Comptes() {
   const { etat, actions } = useEtat();
@@ -83,7 +80,7 @@ function Comptes() {
             </View>
             <View style={{ flex: 1, minWidth: 140 }}>
               <Texte variante="compact">
-                {c.specialite === 'DERMATOLOGUE' ? 'Dermatologue' : c.specialite === 'GENERALISTE' ? 'Généraliste' : ROLES[c.role]}
+                {fonction(c)}
               </Texte>
               <Texte variante="petit" couleur={c.doubleAuth ? Palette.vert : Palette.ambre}>
                 {c.doubleAuth ? 'Double authentification active' : 'Sans double authentification'}

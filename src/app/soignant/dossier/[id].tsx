@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { useEtat } from '@/domain/store';
 import { estVisible } from '@/domain/tri';
-import { CadreSoignant } from '@/ui/cadre-soignant';
+import { CadreSoignant, useMargeBas } from '@/ui/cadre-soignant';
 import { Icone } from '@/ui/icone';
 import { RevueDossier } from '@/ui/revue-dossier';
 import { Texte } from '@/ui/texte';
@@ -20,12 +20,13 @@ export default function DossierSoignant() {
 
 function Contenu() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const margeBas = useMargeBas();
   const { etat } = useEtat();
   const dossier = etat.dossiers.find((d) => d.id === id);
   const autorise = dossier && etat.session && estVisible(dossier, etat.session);
 
   return (
-    <ScrollView contentContainerStyle={styles.corps}>
+    <ScrollView contentContainerStyle={[styles.corps, { paddingBottom: margeBas }]}>
       <Pressable
         accessibilityRole="button"
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/soignant'))}

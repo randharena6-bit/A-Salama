@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { DESTINATIONS, formaterDate } from '@/domain/libelles';
 import { orientationCourante, useEtat } from '@/domain/store';
@@ -176,7 +177,7 @@ function RendezVous({
   }
 
   return (
-    <View style={[styles.section, styles.panneau]}>
+    <Animated.View entering={FadeIn.duration(220)} style={[styles.section, styles.panneau]}>
       <Texte variante="sousTitre">Demander un rendez-vous</Texte>
       <ChoixUnique<DemandeRendezVous['type']>
         libelle="Type de rendez-vous"
@@ -206,7 +207,7 @@ function RendezVous({
         />
         <Bouton libelle="Annuler" variante="discret" onPress={() => setOuvert(false)} />
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

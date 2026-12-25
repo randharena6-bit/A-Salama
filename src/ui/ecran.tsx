@@ -34,21 +34,21 @@ export function Ecran({
   return (
     <SafeAreaView style={[styles.racine, { backgroundColor: fond }]} edges={onglet ? ['top'] : ['top', 'bottom']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-      {barre}
-      {defilement ? (
-        <ScrollView
-          contentContainerStyle={[styles.defilement, onglet && { paddingBottom: HauteurOnglets + Espace.xl }]}
-          keyboardShouldPersistTaps="handled">
-          {corps}
-        </ScrollView>
-      ) : (
-        <View style={[styles.defilement, { flex: 1 }]}>{corps}</View>
-      )}
-      {pied ? (
-        <View style={[styles.pied, { backgroundColor: fond }]}>
-          <View style={[styles.colonne, { maxWidth: largeur }]}>{pied}</View>
-        </View>
-      ) : null}
+        {barre}
+        {defilement ? (
+          <ScrollView
+            contentContainerStyle={[styles.defilement, onglet && { paddingBottom: HauteurOnglets + Espace.xl }]}
+            keyboardShouldPersistTaps="handled">
+            {corps}
+          </ScrollView>
+        ) : (
+          <View style={[styles.defilement, { flex: 1 }]}>{corps}</View>
+        )}
+        {pied ? (
+          <View style={[styles.pied, { backgroundColor: fond }]}>
+            <View style={[styles.colonne, { maxWidth: largeur }]}>{pied}</View>
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

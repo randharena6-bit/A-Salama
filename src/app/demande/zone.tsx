@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { ETAPES_DEMANDE, REGIONS, ZONES } from '@/domain/libelles';
 import { useEtat } from '@/domain/store';
@@ -33,7 +34,7 @@ export default function Zone() {
           }))}
         />
         {zone ? (
-          <View style={{ gap: Espace.s }}>
+          <Animated.View key={zone} entering={FadeIn.duration(260)} style={{ gap: Espace.s }}>
             <Texte variante="sousTitre" accessibilityRole="header">
               Plus précisément ?
             </Texte>
@@ -51,7 +52,7 @@ export default function Zone() {
                 { valeur: 'AILLEURS' as const, libelle: 'Ailleurs dans cette zone' },
               ]}
             />
-          </View>
+          </Animated.View>
         ) : null}
         <View style={styles.exclus}>
           <Texte variante="compactFort">Pour les yeux, la bouche, les parties intimes ou une plaie ancienne</Texte>

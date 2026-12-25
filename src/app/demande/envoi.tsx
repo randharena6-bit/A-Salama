@@ -3,6 +3,7 @@ import { useNetworkState } from 'expo-network';
 import { router } from 'expo-router';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { analyser } from '@/domain/analyse';
 import { ANCIENNETES, ETAPES_DEMANDE, REGIONS, TYPES_LESION, ZONES } from '@/domain/libelles';
@@ -11,6 +12,7 @@ import { useEtat } from '@/domain/store';
 import { Bouton } from '@/ui/bouton';
 import { BarreHaut, Ecran } from '@/ui/ecran';
 import { Icone } from '@/ui/icone';
+import { Lentille } from '@/ui/lentille';
 import { Texte } from '@/ui/texte';
 import { Espace, Palette, Rayon } from '@/ui/theme';
 
@@ -98,14 +100,15 @@ export default function Envoi() {
       <Ecran barre={<BarreHaut titre="Envoi" etape={{ courante: 5, total: ETAPES_DEMANDE }} retour={false} />}>
         <View style={styles.progressionZone}>
           {phase === 'analyse' ? (
-            <>
+            <Animated.View entering={FadeIn.duration(300)} style={{ alignItems: 'center', gap: Espace.m }}>
+              <Lentille taille={200} recherche couleur={Palette.lagon} />
               <Texte variante="titre" centre>
                 Nous préparons votre orientation
               </Texte>
               <Texte variante="corps" couleur={Palette.encreDouce} centre>
                 Vos réponses sont analysées. Votre photo sera regardée par un soignant.
               </Texte>
-            </>
+            </Animated.View>
           ) : (
             <>
               <Texte variante="titre" centre>
@@ -117,12 +120,7 @@ export default function Envoi() {
                 accessibilityRole="progressbar"
                 accessibilityLabel="Progression de l’envoi"
                 accessibilityValue={{ min: 0, max: 100, now: pourcentage }}>
-                <View
-                  style={[
-                    styles.jaugeRemplie,
-                    { width: `${pourcentage}%`, backgroundColor: horsLigne ? Palette.encreFaible : Palette.lagon },
-                  ]}
-                />
+                <Remplissage part={envoyes / MORCEAUX} couleur={horsLigne ? Palette.encreFaible : Palette.lagon} />
               </View>
               <Texte variante="compactFort" couleur={Palette.encreDouce} centre>
                 {pourcentage} %
@@ -185,6 +183,16 @@ export default function Envoi() {
       </View>
     </Ecran>
   );
+}
+
+/** Avance d'un trait continu entre deux morceaux envoyés. */
+function Remplissage({ part, couleur }: { part: number; couleur: string }) {
+  const p = useSharedValue(part);
+  useEffect(() => {
+    p.set(withTiming(part, { duration: 220, easing: Easing.linear }));
+  }, [part, p]);
+  const style = useAnimatedStyle(() => ({ width: `${p.get() * 100}%` }));
+  return <Animated.View style={[styles.jaugeRemplie, { backgroundColor: couleur }, style]} />;
 }
 
 const styles = StyleSheet.create({

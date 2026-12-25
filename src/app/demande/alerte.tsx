@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeInLeft, FadeInRight } from 'react-native-reanimated';
 
 import { QUESTIONS_ALERTE, evaluerAlertes } from '@/domain/alertes';
 import { ETAPES_DEMANDE } from '@/domain/libelles';
 import { useEtat } from '@/domain/store';
+import { Appui } from '@/ui/appui';
 import { BarreHaut, Ecran } from '@/ui/ecran';
 import { Icone } from '@/ui/icone';
 import { Texte } from '@/ui/texte';
@@ -13,6 +15,7 @@ import { Espace, Palette, Rayon } from '@/ui/theme';
 export default function QuestionsAlerte() {
   const { etat, actions } = useEtat();
   const [index, setIndex] = useState(0);
+  const [sens, setSens] = useState<1 | -1>();
   const question = QUESTIONS_ALERTE[index];
   const reponse = etat.brouillon.reponses[question.code];
 
@@ -24,11 +27,20 @@ export default function QuestionsAlerte() {
       router.replace('/demande/urgence');
       return;
     }
-    if (index < QUESTIONS_ALERTE.length - 1) setIndex(index + 1);
-    else router.push('/demande/zone');
+    if (index < QUESTIONS_ALERTE.length - 1) {
+      setSens(1);
+      setIndex(index + 1);
+    } else router.push('/demande/zone');
   };
 
-  const precedent = () => (index > 0 ? setIndex(index - 1) : router.back());
+  const precedent = () => {
+    if (index === 0) {
+      router.back();
+      return;
+    }
+    setSens(-1);
+    setIndex(index - 1);
+  };
 
   return (
     <Ecran
@@ -45,7 +57,10 @@ export default function QuestionsAlerte() {
           <BoutonReponse libelle="Non" choisi={reponse === false} onPress={() => repondre(false)} />
         </View>
       }>
-      <View style={styles.corps}>
+      <Animated.View
+        key={question.code}
+        entering={sens === 1 ? FadeInRight.duration(260) : sens === -1 ? FadeInLeft.duration(260) : undefined}
+        style={styles.corps}>
         <Texte variante="compactFort" couleur={Palette.encreDouce}>
           Question {index + 1} sur {QUESTIONS_ALERTE.length}
         </Texte>
@@ -60,27 +75,24 @@ export default function QuestionsAlerte() {
             </Texte>
           </View>
         ) : null}
-      </View>
+      </Animated.View>
     </Ecran>
   );
 }
 
 function BoutonReponse({ libelle, choisi, onPress }: { libelle: string; choisi: boolean; onPress: () => void }) {
   return (
-    <Pressable
+    <Appui
+      echelle={0.95}
       accessibilityRole="button"
       accessibilityLabel={libelle}
       accessibilityState={{ selected: choisi }}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.reponse,
-        choisi && styles.reponseChoisie,
-        pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 },
-      ]}>
+      style={[styles.reponse, choisi && styles.reponseChoisie]}>
       <Texte variante="sousTitre" couleur={choisi ? Palette.blanc : Palette.encre}>
         {libelle}
       </Texte>
-    </Pressable>
+    </Appui>
   );
 }
 

@@ -5,11 +5,12 @@ import { Icone, type NomIcone } from './icone';
 import { Texte } from './texte';
 import { CibleTactile, Palette, Rayon, Espace } from './theme';
 
-type Variante = 'principal' | 'surNuit' | 'secondaire' | 'discret' | 'danger' | 'surFonce';
+type Variante = 'principal' | 'surNuit' | 'contourNuit' | 'secondaire' | 'discret' | 'danger' | 'surFonce';
 
 const COULEURS: Record<Variante, { fond: string; texte: string; bord: string }> = {
   principal: { fond: Palette.lagon, texte: Palette.blanc, bord: Palette.lagon },
   surNuit: { fond: Palette.halo, texte: Palette.nuit, bord: Palette.halo },
+  contourNuit: { fond: 'transparent', texte: Palette.blanc, bord: Palette.halo },
   secondaire: { fond: Palette.surface, texte: Palette.encre, bord: Palette.ligne },
   discret: { fond: 'transparent', texte: Palette.lagon, bord: 'transparent' },
   danger: { fond: Palette.urgence, texte: Palette.blanc, bord: Palette.urgence },
@@ -81,6 +82,7 @@ const styles = StyleSheet.create({
   normal: {
     minHeight: CibleTactile,
     paddingHorizontal: Espace.l,
+    paddingVertical: Espace.xs,
   },
   compact: {
     minHeight: 40,

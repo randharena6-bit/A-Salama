@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { formaterDate } from '@/domain/libelles';
 import type { Message } from '@/domain/types';
@@ -21,9 +22,12 @@ export function FilMessages({
   onEnvoyer: (contenu: string) => void;
 }) {
   const [texte, setTexte] = useState('');
+  // Seuls les messages ajoutés après l'ouverture sont animés.
+  const [ouvert, setOuvert] = useState(false);
   const envoyer = () => {
     const contenu = texte.trim();
     if (!contenu) return;
+    setOuvert(true);
     onEnvoyer(contenu);
     setTexte('');
   };
@@ -39,14 +43,17 @@ export function FilMessages({
           {messages.map((m) => {
             const deMoi = m.auteur === moi;
             return (
-              <View key={m.id} style={[styles.bulle, deMoi ? styles.bulleMoi : styles.bulleAutre]}>
+              <Animated.View
+                key={m.id}
+                entering={ouvert ? FadeInDown.duration(220) : undefined}
+                style={[styles.bulle, deMoi ? styles.bulleMoi : styles.bulleAutre]}>
                 <Texte variante="petit" couleur={deMoi ? 'rgba(255,255,255,0.85)' : Palette.encreDouce}>
                   {m.nomAuteur}, {formaterDate(m.date, true)}
                 </Texte>
                 <Texte variante="corps" couleur={deMoi ? Palette.blanc : Palette.encre}>
                   {m.contenu}
                 </Texte>
-              </View>
+              </Animated.View>
             );
           })}
         </View>

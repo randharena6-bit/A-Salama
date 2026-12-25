@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 
 import { lesionCouverte } from '@/domain/analyse';
 import { ANCIENNETES, ETAPES_DEMANDE, SYMPTOMES, TYPES_LESION } from '@/domain/libelles';
@@ -77,7 +78,7 @@ export default function Description() {
         </Question>
 
         {estGrain ? (
-          <Question titre="Ce grain de beauté a-t-il changé, saigne-t-il, ou est-il différent des autres ?">
+          <Question anime titre="Ce grain de beauté a-t-il changé, saigne-t-il, ou est-il différent des autres ?">
             <ChoixUnique<OuiNon> libelle="Changement" valeur={grainChange} onChange={setGrainChange} options={OUI_NON} />
           </Question>
         ) : null}
@@ -92,7 +93,7 @@ export default function Description() {
         </Question>
 
         {demanderSymptomes ? (
-          <Question titre="Cette marque sur la peau : cochez tout ce qui est vrai">
+          <Question anime titre="Cette marque sur la peau : cochez tout ce qui est vrai">
             <View>
               {(Object.keys(SYMPTOMES) as (keyof Symptomes)[]).map((s) => (
                 <CaseACocher key={s} coche={symptomes[s]} onChange={(v) => setSymptomes((e) => ({ ...e, [s]: v }))}>
@@ -111,14 +112,15 @@ export default function Description() {
   );
 }
 
-function Question({ titre, children }: { titre: string; children: React.ReactNode }) {
+/** `anime` : question révélée par une réponse précédente. */
+function Question({ titre, anime, children }: { titre: string; anime?: boolean; children: React.ReactNode }) {
   return (
-    <View style={{ gap: Espace.s }}>
+    <Animated.View entering={anime ? FadeIn.duration(260) : undefined} layout={LinearTransition.duration(240)} style={{ gap: Espace.s }}>
       <Texte variante="sousTitre" accessibilityRole="header">
         {titre}
       </Texte>
       {children}
-    </View>
+    </Animated.View>
   );
 }
 

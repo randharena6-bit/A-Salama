@@ -6,9 +6,8 @@ import { CODE_OTP_DEMO, MOT_DE_PASSE_DEMO } from '@/domain/demo';
 import { useEtat } from '@/domain/store';
 import type { Compte } from '@/domain/types';
 import { Bouton } from '@/ui/bouton';
-import { BarreHaut, Ecran } from '@/ui/ecran';
+import { CadreAuth, MessageErreur } from '@/ui/cadre-auth';
 import { Champ } from '@/ui/formulaire';
-import { Icone } from '@/ui/icone';
 import { Texte } from '@/ui/texte';
 import { Espace, Palette, Rayon } from '@/ui/theme';
 
@@ -51,19 +50,24 @@ export default function Connexion() {
     router.replace(compte.role === 'ADMINISTRATEUR' ? '/soignant/admin' : '/soignant');
   };
 
+  const reculer = () => {
+    setCompte(undefined);
+    setCode('');
+    setErreur(undefined);
+  };
+
   return (
-    <Ecran
-      largeur={440}
-      barre={<BarreHaut titre="Espace soignant" retour={compte ? () => { setCompte(undefined); setCode(''); setErreur(undefined); } : true} />}>
-      <View style={styles.corps}>
-        <View style={styles.icone}>
-          <Icone nom="cadenas" taille={28} couleur={Palette.lagon} />
-        </View>
+    <CadreAuth
+      titre={compte ? 'Vérification en deux étapes' : 'Espace soignant'}
+      sousTitre={
+        compte
+          ? 'Saisissez le code à 6 chiffres de votre application d’authentification.'
+          : 'Votre administrateur crée votre compte.'
+      }
+      nettete={compte ? 0.6 + (code.length / 6) * 0.4 : (verifierEmail() ? 0 : 0.3) + (motDePasse ? 0.3 : 0)}
+      retour={compte ? reculer : undefined}>
         {!compte ? (
           <>
-            <Texte variante="titre" accessibilityRole="header">
-              Connexion
-            </Texte>
             <Champ
               libelle="Adresse e-mail"
               autoCapitalize="none"
@@ -90,12 +94,6 @@ export default function Connexion() {
           </>
         ) : (
           <>
-            <Texte variante="titre" accessibilityRole="header">
-              Vérification en deux étapes
-            </Texte>
-            <Texte variante="corps" couleur={Palette.encreDouce}>
-              Saisissez le code à 6 chiffres affiché dans votre application d’authentification.
-            </Texte>
             <Champ
               libelle="Code de vérification"
               keyboardType="number-pad"
@@ -118,41 +116,12 @@ export default function Connexion() {
             Mot de passe : {MOT_DE_PASSE_DEMO}. Code : {CODE_OTP_DEMO}.
           </Texte>
         </View>
-      </View>
-    </Ecran>
-  );
-}
-
-function MessageErreur({ texte }: { texte: string }) {
-  return (
-    <View style={styles.erreur} accessibilityRole="alert">
-      <Icone nom="alerte" taille={20} couleur={Palette.urgence} />
-      <Texte variante="compact" style={{ flex: 1 }}>
-        {texte}
-      </Texte>
-    </View>
+    </CadreAuth>
   );
 }
 
 const styles = StyleSheet.create({
-  corps: { gap: Espace.m, paddingTop: Espace.l },
-  icone: {
-    width: 56,
-    height: 56,
-    borderRadius: Rayon.plein,
-    backgroundColor: Palette.lagonClair,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   code: { fontSize: 28, letterSpacing: 8, textAlign: 'center' },
-  erreur: {
-    flexDirection: 'row',
-    gap: Espace.xs,
-    padding: Espace.s,
-    borderRadius: Rayon.petit,
-    backgroundColor: Palette.urgenceFond,
-    alignItems: 'flex-start',
-  },
   demo: {
     marginTop: Espace.xl,
     padding: Espace.m,

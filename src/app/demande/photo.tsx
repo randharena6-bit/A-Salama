@@ -1,14 +1,16 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ETAPES_DEMANDE } from '@/domain/libelles';
 import { controlerPhotoSimule } from '@/domain/simulation';
 import { useEtat } from '@/domain/store';
 import type { ControleQualite } from '@/domain/types';
+import { Appui } from '@/ui/appui';
 import { Bouton } from '@/ui/bouton';
 import { BarreHaut, Ecran } from '@/ui/ecran';
 import { Icone, type NomIcone } from '@/ui/icone';
@@ -73,20 +75,21 @@ export default function Photo() {
         <SafeAreaView style={styles.calque} edges={['top', 'bottom']}>
           <BarreHaut titre="Photo" surFonce retour={() => setPhase('conseils')} />
           <View style={styles.viseurZone} pointerEvents="none">
-            <View style={styles.viseur} />
+            <Viseur pret={prete} />
             <Texte variante="corpsFort" couleur={Palette.blanc} centre style={styles.consigneCamera}>
               Placez le problème dans le cercle
             </Texte>
           </View>
           <View style={styles.declencheurZone}>
-            <Pressable
+            <Appui
               accessibilityRole="button"
               accessibilityLabel="Prendre la photo"
               disabled={!prete || enCours}
               onPress={prendre}
-              style={({ pressed }) => [styles.declencheur, (!prete || pressed) && { opacity: 0.6 }]}>
+              echelle={0.86}
+              style={[styles.declencheur, !prete && { opacity: 0.6 }]}>
               {enCours ? <ActivityIndicator color={Palette.encre} /> : <View style={styles.declencheurCoeur} />}
-            </Pressable>
+            </Appui>
           </View>
         </SafeAreaView>
       </View>
@@ -181,6 +184,16 @@ export default function Photo() {
   );
 }
 
+/** Le cercle se resserre et devient plein quand l'appareil photo est prêt. */
+function Viseur({ pret }: { pret: boolean }) {
+  const p = useSharedValue(0);
+  useEffect(() => {
+    p.set(withTiming(pret ? 1 : 0, { duration: 450, easing: Easing.out(Easing.cubic) }));
+  }, [pret, p]);
+  const anime = useAnimatedStyle(() => ({ opacity: 0.4 + 0.6 * p.get(), transform: [{ scale: 1.2 - 0.2 * p.get() }] }));
+  return <Animated.View style={[styles.viseur, anime]} />;
+}
+
 function Critere({ libelle, ok }: { libelle: string; ok: boolean }) {
   return (
     <View style={styles.critere}>
@@ -213,7 +226,6 @@ const styles = StyleSheet.create({
     borderRadius: 120,
     borderWidth: 3,
     borderColor: Palette.blanc,
-    borderStyle: 'dashed',
   },
   consigneCamera: {
     backgroundColor: 'rgba(0,0,0,0.45)',

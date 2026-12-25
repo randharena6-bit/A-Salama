@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 
 import { DELAIS, DESTINATIONS, STATUTS, depuis } from '@/domain/libelles';
 import { orientationCourante, useEtat } from '@/domain/store';
 import { aTraiter, estVisible, trierParUrgence } from '@/domain/tri';
 import type { Dossier } from '@/domain/types';
-import { CadreSoignant } from '@/ui/cadre-soignant';
+import { Appui } from '@/ui/appui';
+import { CadreSoignant, useMargeBas } from '@/ui/cadre-soignant';
 import { Segments } from '@/ui/formulaire';
 import { Icone } from '@/ui/icone';
 import { RevueDossier } from '@/ui/revue-dossier';
@@ -26,6 +28,7 @@ export default function FileDossiers() {
 function Contenu() {
   const { etat } = useEtat();
   const { width } = useWindowDimensions();
+  const margeBas = useMargeBas();
   const large = width >= 960;
   const [filtre, setFiltre] = useState<Filtre>('A_TRAITER');
   const [selection, setSelection] = useState<string>();
@@ -56,7 +59,9 @@ function Contenu() {
   const colonneListe = (
     <View style={[styles.colonneListe, large && styles.colonneListeLarge]}>
       <View style={{ gap: Espace.xs, padding: Espace.m }}>
-        <Texte variante="sousTitre">Dossiers</Texte>
+        <Texte variante="titre" accessibilityRole="header">
+          Dossiers
+        </Texte>
         <Texte variante="compact" couleur={Palette.encreDouce}>
           {enAttente.length} à traiter
           {urgents ? `, dont ${urgents} aux urgences` : ''}. Les plus urgents en premier.
@@ -74,7 +79,7 @@ function Contenu() {
           ]}
         />
       </View>
-      <ScrollView contentContainerStyle={styles.liste}>
+      <ScrollView contentContainerStyle={[styles.liste, { paddingBottom: margeBas }]}>
         {liste.length === 0 ? (
           <View style={styles.vide}>
             <Icone nom="cocheRonde" taille={32} couleur={Palette.vert} />
@@ -89,7 +94,9 @@ function Contenu() {
           </View>
         ) : (
           liste.map((d) => (
-            <LigneFile key={d.id} dossier={d} active={choisie?.id === d.id} onPress={() => ouvrir(d)} />
+            <Animated.View key={d.id} entering={FadeIn.duration(200)} layout={LinearTransition.duration(240)}>
+              <LigneFile dossier={d} active={choisie?.id === d.id} onPress={() => ouvrir(d)} />
+            </Animated.View>
           ))
         )}
       </ScrollView>
@@ -121,13 +128,16 @@ function LigneFile({ dossier, active, onPress }: { dossier: Dossier; active: boo
   const dest = DESTINATIONS[o.destination];
   const nouveau = !!dossier.patientId && aTraiter(dossier);
   return (
-    <Pressable
+    <Appui
+      echelle={0.98}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       accessibilityLabel={`${dossier.code}, ${dest.court}, ${DELAIS[o.delai]}, reçu ${depuis(dossier.dateCreation)}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.ligne, active && styles.ligneActive, pressed && { opacity: 0.85 }]}>
-      <View style={[styles.barreCouleur, { backgroundColor: dest.couleur }]} />
+      style={[styles.ligne, active && styles.ligneActive]}>
+      <View style={[styles.icone, { backgroundColor: dest.fond }]}>
+        <Icone nom={dest.icone} couleur={dest.couleur} />
+      </View>
       <View style={{ flex: 1, gap: 2 }}>
         <View style={styles.ligneHaut}>
           <Texte variante="compactFort">{dossier.code}</Texte>
@@ -149,7 +159,7 @@ function LigneFile({ dossier, active, onPress }: { dossier: Dossier; active: boo
           {dossier.patient.age} ans, {STATUTS[dossier.statut].libelle.toLowerCase()}
         </Texte>
       </View>
-    </Pressable>
+    </Appui>
   );
 }
 
@@ -157,8 +167,9 @@ const styles = StyleSheet.create({
   partage: { flex: 1, flexDirection: 'row' },
   colonneListe: { flex: 1, backgroundColor: Palette.papier },
   colonneListeLarge: {
-    flex: 0,
-    width: 380,
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 380,
     borderRightWidth: 1,
     borderRightColor: Palette.ligne,
   },
@@ -166,15 +177,15 @@ const styles = StyleSheet.create({
   ligne: {
     flexDirection: 'row',
     gap: Espace.s,
-    padding: Espace.s,
-    paddingLeft: Espace.xs,
-    borderRadius: Rayon.petit,
+    alignItems: 'center',
+    padding: Espace.m,
+    borderRadius: Rayon.moyen,
     backgroundColor: Palette.surface,
     borderWidth: 1.5,
     borderColor: 'transparent',
   },
   ligneActive: { borderColor: Palette.lagon },
-  barreCouleur: { width: 5, borderRadius: 3 },
+  icone: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   ligneHaut: { flexDirection: 'row', alignItems: 'center', gap: Espace.xs },
   nouveau: {
     backgroundColor: Palette.lagonClair,

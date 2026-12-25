@@ -1,25 +1,43 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { formaterDate } from '@/domain/libelles';
 import { useEtat } from '@/domain/store';
 import { Bouton } from '@/ui/bouton';
-import { BarreHaut, Ecran } from '@/ui/ecran';
+import { Ecran } from '@/ui/ecran';
 import { Icone } from '@/ui/icone';
 import { Texte } from '@/ui/texte';
 import { Espace, Palette, Rayon } from '@/ui/theme';
 
-export default function Compte() {
+export default function Profil() {
   const { etat, actions } = useEtat();
-  const { patient } = etat;
   const [confirmerSuppression, setConfirmerSuppression] = useState(false);
+  const { patient } = etat;
+  if (!patient) return null;
   const nbDemandes = etat.dossiers.filter((d) => d.estMoi).length;
   const accesDemande = patient.demandesDroits.find((d) => d.type === 'ACCES');
 
   return (
-    <Ecran barre={<BarreHaut titre="Mes données" />}>
-      <View style={{ gap: Espace.xl, paddingTop: Espace.s }}>
+    <Ecran onglet>
+      <View style={{ gap: Espace.xl, paddingTop: Espace.m }}>
+        <View style={styles.identite}>
+          <View style={styles.initiale}>
+            <Texte variante="titre" couleur={Palette.halo}>
+              {patient.prenom.charAt(0).toUpperCase()}
+            </Texte>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Texte variante="titre" accessibilityRole="header" numberOfLines={1}>
+              {patient.prenom}
+            </Texte>
+            <Texte variante="compact" couleur={Palette.encreDouce} numberOfLines={1}>
+              {patient.email}
+            </Texte>
+          </View>
+        </View>
+
         <View style={styles.section}>
           <Texte variante="sousTitre">Consentements</Texte>
           <View style={styles.ligne}>
@@ -52,7 +70,7 @@ export default function Compte() {
         <View style={styles.section}>
           <Texte variante="sousTitre">Vos droits</Texte>
           <Texte variante="compact" couleur={Palette.encreDouce}>
-            Vous avez fait {nbDemandes} demande{nbDemandes > 1 ? 's' : ''}. Vous pouvez obtenir une copie de vos
+            {nbDemandes ? `Vous avez fait ${nbDemandes} demande${nbDemandes > 1 ? 's' : ''}. ` : ''}Vous pouvez obtenir une copie de vos
             données ou les faire supprimer.
           </Texte>
           {accesDemande ? (
@@ -67,13 +85,13 @@ export default function Compte() {
               libelle="Demander une copie de mes données"
               icone="telechargement"
               variante="secondaire"
-              onPress={() => actions.demanderDroits('ACCES')}
+              onPress={() => actions.demanderAcces()}
             />
           )}
 
           {confirmerSuppression ? (
-            <View style={styles.danger}>
-              <Texte variante="corpsFort">Supprimer {nbDemandes} demande{nbDemandes > 1 ? 's' : ''} et vos photos ?</Texte>
+            <Animated.View entering={FadeIn.duration(180)} style={styles.danger}>
+              <Texte variante="corpsFort">Supprimer votre compte{nbDemandes ? ` et ${nbDemandes} demande${nbDemandes > 1 ? 's' : ''}` : ''} ?</Texte>
               <Texte variante="compact" couleur={Palette.encreDouce}>
                 Cette action est définitive. Les médecins ne pourront plus voir vos demandes.
               </Texte>
@@ -81,14 +99,10 @@ export default function Compte() {
                 libelle="Supprimer mes données"
                 variante="danger"
                 icone="corbeille"
-                onPress={() => {
-                  actions.demanderDroits('SUPPRESSION');
-                  actions.retirerConsentement();
-                  router.replace('/bienvenue');
-                }}
+                onPress={actions.supprimerPatient}
               />
               <Bouton libelle="Garder mes données" variante="discret" onPress={() => setConfirmerSuppression(false)} />
-            </View>
+            </Animated.View>
           ) : (
             <Bouton
               libelle="Supprimer mes données"
@@ -110,6 +124,17 @@ export default function Compte() {
             </Texte>
           </View>
         </View>
+
+        <View style={{ gap: Espace.xs }}>
+          <Bouton libelle="Se déconnecter" icone="deconnexion" variante="secondaire" onPress={actions.deconnecterPatient} />
+          <Bouton
+            compact
+            libelle="Ouvrir l’espace soignant"
+            icone="medecin"
+            variante="discret"
+            onPress={() => router.push('/soignant/connexion')}
+          />
+        </View>
       </View>
     </Ecran>
   );
@@ -117,6 +142,15 @@ export default function Compte() {
 
 const styles = StyleSheet.create({
   section: { gap: Espace.s },
+  identite: { flexDirection: 'row', alignItems: 'center', gap: Espace.m },
+  initiale: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: Palette.nuit,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   ligne: {
     flexDirection: 'row',
     gap: Espace.s,
